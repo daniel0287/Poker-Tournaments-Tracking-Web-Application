@@ -1,0 +1,45 @@
+"use client"
+
+import { useState } from "react";
+
+export default function Login() {
+    const [email, setEmail] = useState("admind@eesti.ee")
+    const [pwd, setPwd] = useState("Kala.maja1")
+
+    const [validationError, setValidationError] = useState("")
+
+
+    const validateAndLogin = () => {
+       if (email.length < 5 || pwd.length < 6) {
+            setValidationError("Invalid input lengths");
+            return;
+       }
+    }
+
+    return (
+            <div className="row">
+                <div className="col-md-5">
+                    <h2>Log in</h2>
+                    <hr/>
+                    <div className="text-danger" role="alert">{validationError}</div>
+                    <div className="form-floating mb-3">
+                        <input value={email}
+                        onChange={(e) => {setEmail(e.target.value); setValidationError("");}}
+                        id="email" type="email" className="form-control" autoComplete="email" placeholder="name@example.com"/>
+                        <label htmlFor="email" className="form-label">Email</label>
+                    </div>
+                    <div className="form-floating mb-3">
+                        <input 
+                        value={pwd} 
+                        onChange={(e) => {setPwd(e.target.value); setValidationError("");}}
+                        id="password" type="password" className="form-control" autoComplete="password" placeholder="password"/>
+                        <label htmlFor="password" className="form-label">Password</label>
+                    </div>
+                    <div>
+                        <button onClick={(e) => validateAndLogin()} className="w-100 btn btn-lg btn-primary">Login</button>
+                    </div>
+                </div>
+            </div>
+    );
+}
+  
