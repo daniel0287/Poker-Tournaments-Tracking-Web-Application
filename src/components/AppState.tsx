@@ -1,3 +1,5 @@
+"use client"
+
 import { AppContext, IUserInfo } from "@/state/AppContext";
 import { useState } from "react";
 

@@ -7,7 +7,7 @@ import { useContext, useState } from "react";
 
 export default function Login() {
     const router = useRouter();
-    const [email, setEmail] = useState("admind@eesti.ee")
+    const [email, setEmail] = useState("test1@eesti.ee")
     const [pwd, setPwd] = useState("Kala.maja1")
 
     const [validationError, setValidationError] = useState("")

@@ -8,7 +8,7 @@ export default class AccountService{
     }
 
     private static httpClient = axios.create({
-        baseURL: 'https://localhost:5001/api/v0.9/identify/Account/',
+        baseURL: 'http://localhost:5001/api/v1/identity/Account/',
     });
 
     static async login(email: string, pwd: string) : Promise<IResultObject<IUserInfo>> {
