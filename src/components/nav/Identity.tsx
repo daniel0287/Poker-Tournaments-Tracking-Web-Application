@@ -31,7 +31,7 @@ export default function Identity() {
                 <Link href="/" className="nav-link text-dark" title="Manage">Hello</Link>
             </li>
             <li className="nav-item">
-                <Link onClick={(e) => doLogout(e)} href="/" className="nav-link text-dark" title="Manage">Logout</Link>
+                <Link onClick={(e) => doLogout()} href="/" className="nav-link text-dark" title="Manage">Logout</Link>
             </li>
         </ul>
     );
