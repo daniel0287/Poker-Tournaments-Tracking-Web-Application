@@ -1,4 +1,6 @@
+import { IUserInfo } from "@/state/AppContext";
 import axios from "axios";
+import { IResultObject } from "./IResultObject";
 
 export default class AccountService{
     private constructor(){
@@ -6,18 +8,28 @@ export default class AccountService{
     }
 
     private static httpClient = axios.create({
-        baseURL: 'https://',
+        baseURL: 'https://localhost:5001/api/v0.9/identify/Account/',
     });
 
-    static async login(email: string, pwd: string) : Promise<> {
+    static async login(email: string, pwd: string) : Promise<IResultObject<IUserInfo>> {
         const loginData = {
             email: email,
             password: pwd
         }
         try {
-        AccountService.httpClient.post("login", loginData);
-        } catch (error) {
-
+            const response = await AccountService.httpClient.post<IUserInfo>("login", loginData)
+            if (response.status < 300) {
+                return {
+                    data: response.data
+                }
+            }
+            return {
+                errors: [response.status.toString() + "" + response.statusText]
+            }
+        } catch (error: any) {
+            return {
+                errors: [JSON.stringify(error)]
+            };
         }
     }
 

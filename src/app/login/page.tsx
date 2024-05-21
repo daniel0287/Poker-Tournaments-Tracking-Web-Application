@@ -1,19 +1,35 @@
 "use client"
 
-import { useState } from "react";
+import AccountService from "@/services/AccountService";
+import { AppContext } from "@/state/AppContext";
+import { useRouter } from "next/navigation";
+import { useContext, useState } from "react";
 
 export default function Login() {
+    const router = useRouter();
     const [email, setEmail] = useState("admind@eesti.ee")
     const [pwd, setPwd] = useState("Kala.maja1")
 
     const [validationError, setValidationError] = useState("")
 
+    const {userInfo, setUserInfo} = useContext(AppContext)!;
 
-    const validateAndLogin = () => {
-       if (email.length < 5 || pwd.length < 6) {
+
+    const validateAndLogin = async () => {
+        if (email.length < 5 || pwd.length < 6) {
             setValidationError("Invalid input lengths");
             return;
-       }
+        }
+
+    const response = await AccountService.login(email, pwd);
+        if (response.data) {
+            setUserInfo(response.data);
+            router.push("/");
+        }
+
+        if (response.errors && response.errors.length > 0) {
+            setValidationError(response.errors[0]);
+        }
     }
 
     return (
