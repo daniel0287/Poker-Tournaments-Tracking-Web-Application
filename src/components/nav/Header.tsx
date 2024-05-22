@@ -16,6 +16,30 @@ export default function Header() {
                             <li className="nav-item">
                                 <Link href="/" className="nav-link text-dark">Home</Link>
                             </li>
+                            <li className="nav-item">
+                                <Link href="/poker/dealers" className="nav-link text-dark">Dealers</Link>
+                            </li>
+                            <li className="nav-item">
+                                <Link href="/poker/locations" className="nav-link text-dark">Locations</Link>
+                            </li>
+                            <li className="nav-item">
+                                <Link href="/poker/placements" className="nav-link text-dark">Placements</Link>
+                            </li>
+                            <li className="nav-item">
+                                <Link href="/poker/prizes" className="nav-link text-dark">Prizes</Link>
+                            </li>
+                            <li className="nav-item">
+                                <Link href="/poker/tables" className="nav-link text-dark">Tables</Link>
+                            </li>
+                            <li className="nav-item">
+                                <Link href="/poker/tournaments" className="nav-link text-dark">Tournaments</Link>
+                            </li>
+                            <li className="nav-item">
+                                <Link href="/poker/tournamenttypes" className="nav-link text-dark">TournamentTypes</Link>
+                            </li>
+                            <li className="nav-item">
+                                <Link href="/poker/units" className="nav-link text-dark">Units</Link>
+                            </li>
                         </ul>
                         <Identity/>
                     </div>
