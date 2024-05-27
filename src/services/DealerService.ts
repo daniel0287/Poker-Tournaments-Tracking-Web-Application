@@ -1,12 +1,9 @@
-import { IUserInfo } from "@/state/AppContext";
 import axios from "axios";
 import { IResultObject } from "./IResultObject";
 import { IDealer } from "@/domain/IDealer";
 
 export default class DealerService{
-    private constructor(){
-
-    }
+    private constructor(){}
 
     private static httpClient = axios.create({
         baseURL: 'http://localhost:5001/api/v1/Dealers',
@@ -25,7 +22,7 @@ export default class DealerService{
                 }
             }
             return {
-                errors: [response.status.toString() + "" + response.statusText]
+                errors: [response.status.toString() + " " + response.statusText]
             }
         } catch (error: any) {
             return {
@@ -33,5 +30,74 @@ export default class DealerService{
             };
         }
     }
+
+    static async create(jwt: string, dealer: IDealer): Promise<IResultObject<IDealer>> {
+        try {
+          const response = await DealerService.httpClient.post<IDealer>("", dealer, {
+            headers: {
+              "Authorization": "Bearer " + jwt,
+              "Content-Type": "application/json"
+            }
+          });
+          if (response.status < 300) {
+            return {
+              data: response.data
+            };
+          }
+          return {
+            errors: [response.status.toString() + " " + response.statusText]
+          };
+        } catch (error: any) {
+          return {
+            errors: [JSON.stringify(error)]
+          };
+        }
+      }
+        
+      static async update(jwt: string, id: string, dealer: IDealer): Promise<IResultObject<IDealer>> {
+        try {
+          const response = await DealerService.httpClient.put<IDealer>(`/${id}`, dealer, {
+            headers: {
+              "Authorization": "Bearer " + jwt,
+              "Content-Type": "application/json"
+            }
+          });
+          if (response.status < 300) {
+            return {
+              data: response.data
+            };
+          }
+          return {
+            errors: [response.status.toString() + " " + response.statusText]
+          };
+        } catch (error: any) {
+          return {
+            errors: [JSON.stringify(error)]
+          };
+        }
+      }
+
+      static async delete(jwt: string, id: string): Promise<IResultObject<null>> {
+        try {
+          const response = await DealerService.httpClient.delete<null>(`/${id}`, {
+            headers: {
+              "Authorization": "Bearer " + jwt
+            }
+          });
+          if (response.status < 300) {
+            return {
+              data: null
+            };
+          }
+          return {
+            errors: [response.status.toString() + " " + response.statusText]
+          };
+        } catch (error: any) {
+          return {
+            errors: [JSON.stringify(error)]
+          };
+        }
+      }
+      
 
 }
