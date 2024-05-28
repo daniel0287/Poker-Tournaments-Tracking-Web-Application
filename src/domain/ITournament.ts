@@ -6,11 +6,13 @@ import { IUserInTournament } from "./IUserInTournament";
 
 export interface ITournament {
     id: string;
-    appUserId: string;
     tournamentTypeId?: string;
-    userInTournamentsId: string;
     locationId?: string;
+    appUserId: string;
+    userInTournamentsId: string;
     title: string;
+
+
     description?: string;
     date: string;
     lateReg: string;
@@ -21,6 +23,7 @@ export interface ITournament {
     tournamentType?: ITournamentType;
     placements?: IPlacement[];
     location?: ILocation;
+
     userInTournaments?: IUserInTournament[];
     tables?: ITable[];
 }

@@ -8,5 +8,6 @@ export interface IPrize {
     amount: number;
     name: string;
     description?: string;
+
     placement?: IPlacement;
 }

@@ -1,6 +1,7 @@
 "use client"
 
-import { AppContext, IUserInfo } from "@/state/AppContext";
+import { IUserInfo } from "@/domain/identity/IUserInfo";
+import { AppContext } from "@/state/AppContext";
 import { useState } from "react";
 
 export default function AppState ({
@@ -11,6 +12,7 @@ export default function AppState ({
 
     const [userInfo, setUserInfo] = useState<IUserInfo | null>(null)
 
+    
     return (
         <AppContext.Provider value={{ userInfo, setUserInfo }}>
             { children }

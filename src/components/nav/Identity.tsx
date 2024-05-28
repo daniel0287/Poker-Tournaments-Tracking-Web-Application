@@ -1,6 +1,6 @@
 "use client"
 
-import { AppContext, IUserInfo } from "@/state/AppContext";
+import { AppContext } from "@/state/AppContext";
 import Link from "next/link";
 import { useContext } from "react";
 

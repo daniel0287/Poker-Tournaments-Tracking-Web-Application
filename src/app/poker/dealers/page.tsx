@@ -29,7 +29,7 @@ export default function Dealers() {
             <h1>Dealers</h1>
 
             <p>
-                <a href="/Admin/Dealer/Create">Create New</a>
+                <a href="/poker/dealers/create">Create New</a>
             </p>
             <table className="table">
                 <thead>
@@ -39,18 +39,6 @@ export default function Dealers() {
                         </th>
                         <th>
                             Username
-                        </th>
-                        <th>
-                            CreatedBy
-                        </th>
-                        <th>
-                            CreatedAt
-                        </th>
-                        <th>
-                            UpdatedBy
-                        </th>
-                        <th>
-                            UpdatedAt
                         </th>
                         <th></th>
                     </tr>

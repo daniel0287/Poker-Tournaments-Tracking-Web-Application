@@ -1,9 +1,6 @@
+import { IUserInfo } from "@/domain/identity/IUserInfo";
 import { createContext } from "react";
 
-export interface IUserInfo {
-    "jwt": "string",
-    "refreshToken": "string"
-}
 
 export interface IUserContext {
     userInfo: IUserInfo | null,
