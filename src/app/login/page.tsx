@@ -2,7 +2,7 @@
 
 import React, { useState, useContext } from 'react';
 import axios from 'axios';
-import { useRouter } from 'next/router';
+import { useRouter } from 'next/navigation';
 import { AppContext } from "@/state/AppContext";
 import AccountService from "@/services/AccountService";
 import { IJWTResponse } from "@/domain/identity/IJWTResponse";

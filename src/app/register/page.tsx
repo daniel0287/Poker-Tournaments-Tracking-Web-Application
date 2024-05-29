@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import axios from 'axios';
-import { useRouter } from 'next/router'
+import { useRouter } from 'next/navigation'; // Correct import for App Router
+import { AppContext } from "@/state/AppContext";
 
 const Register: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -12,7 +13,8 @@ const Register: React.FC = () => {
   const [error, setError] = useState<string>('');
   const [success, setSuccess] = useState<string>('');
 
-  const router = useRouter();
+  const context = useContext(AppContext);
+  const router = useRouter(); // Use the correct hook from next/navigation
 
   const validateForm = () => {
     if (!email || !password || !firstname || !lastname) {
@@ -47,9 +49,10 @@ const Register: React.FC = () => {
       if (response.data && response.data.jwt && response.data.refreshToken) {
         console.log('Registration successful:', response.data);
         setError('');
-        setSuccess('Registration successful. Redirecting to login...');
-        // Handle successful registration (e.g., store tokens, redirect to login page)
+        setSuccess('Registration successful. Redirecting to home page...');
+        // Handle successful registration (e.g., store tokens, redirect to home page)
         setTimeout(() => {
+          console.log('Redirecting to home page...');
           router.push('/');
         }, 2000);
       } else {

@@ -1,57 +1,90 @@
-"use client"
+"use client";
 
-import LocationService from "@/services/LocationService";
-import { AppContext } from "@/state/AppContext";
-import { useContext, useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useContext } from 'react';
+import { useRouter } from 'next/navigation';
+import { v4 as uuidv4 } from 'uuid'; // Import the uuid library
+import LocationService from '@/services/LocationService';
+import { AppContext } from '@/state/AppContext';
+import axios from 'axios'; // Import axios
+import { ILocation } from '@/domain/ILocation'; // Import ILocation interface
 
-export default function CreateLocation() {
-    const router = useRouter();
-    const [name, setName] = useState("");
-    const [address, setAddress] = useState("");
-    const [validationError, setValidationError] = useState("");
+const CreateLocationPage: React.FC = () => {
+  const [address, setAddress] = useState('');
+  const [error, setError] = useState<string>('');
+  const [success, setSuccess] = useState<string>('');
 
-    const { userInfo } = useContext(AppContext)!;
+  const context = useContext(AppContext);
+  const router = useRouter();
 
-    const handleSubmit = async () => {
-        if (name.length < 1 || address.length < 1) {
-            setValidationError("Invalid input lengths");
-            return;
-        }
+  const validateForm = () => {
+    if (!address) {
+      setError('Address is required.');
+      return false;
+    }
+    return true;
+  };
 
-        const location = { id: "", name, address };
-        const response = await LocationService.create(userInfo!.jwt, location);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateForm()) return;
 
-        if (response.data) {
-            router.push("/poker/locations");
-        } else if (response.errors && response.errors.length > 0) {
-            setValidationError(response.errors[0]);
-        }
-    };
+    if (!context || !context.userInfo) {
+      setError('User not authenticated.');
+      return;
+    }
 
-    return (
-        <div className="row">
-            <div className="col-md-5">
-                <h2>Create Location</h2>
-                <hr/>
-                <div className="text-danger" role="alert">{validationError}</div>
-                <div className="form-floating mb-3">
-                    <input value={name}
-                        onChange={(e) => { setName(e.target.value); setValidationError(""); }}
-                        id="name" type="text" className="form-control" placeholder="Name"/>
-                    <label htmlFor="name" className="form-label">Name</label>
-                </div>
-                <div className="form-floating mb-3">
-                    <input 
-                        value={address} 
-                        onChange={(e) => { setAddress(e.target.value); setValidationError(""); }}
-                        id="address" type="text" className="form-control" placeholder="Address"/>
-                    <label htmlFor="address" className="form-label">Address</label>
-                </div>
-                <div>
-                    <button onClick={handleSubmit} className="w-100 btn btn-lg btn-primary">Create</button>
-                </div>
-            </div>
+    try {
+      const locationData: ILocation = {
+        id: uuidv4(), // Generate a valid GUID for the id
+        address, // Ensure the address is included
+        appUserId: context.userInfo.id // Ensure userInfo contains the user ID
+      };
+
+      console.log('Submitting location data:', locationData);
+
+      const result = await LocationService.create(context.userInfo.jwt, locationData);
+
+      if (result.errors) {
+        setError(result.errors.join(', '));
+        return;
+      }
+
+      setSuccess('Location created successfully. Redirecting to locations list...');
+      setError('');
+      setTimeout(() => {
+        router.push('/poker/locations');
+      }, 2000);
+    } catch (error: any) {
+      console.error('Error creating location:', error);
+      if (axios.isAxiosError(error)) {
+        setError(`Failed to create location: ${error.response?.data?.message || error.message}`);
+      } else {
+        setError(`Failed to create location: ${String(error)}`);
+      }
+    }
+  };
+
+  return (
+    <div className="container mt-5">
+      <h2>Create Location</h2>
+      <form onSubmit={handleSubmit}>
+        <div className="form-group mb-3">
+          <label htmlFor="address">Address</label>
+          <input
+            type="text"
+            id="address"
+            className="form-control"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="Enter location address"
+          />
         </div>
-    );
-}
+        <button type="submit" className="btn btn-primary">Create</button>
+        {error && <p className="text-danger mt-3">{error}</p>}
+        {success && <p className="text-success mt-3">{success}</p>}
+      </form>
+    </div>
+  );
+};
+
+export default CreateLocationPage;

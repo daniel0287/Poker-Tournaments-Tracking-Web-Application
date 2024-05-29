@@ -29,7 +29,7 @@ export default function Locations() {
             <h1>Locations</h1>
 
             <p>
-                <a href="/Admin/Location/Create">Create New</a>
+                <a href="/poker/locations/create">Create New</a>
             </p>
             <table className="table">
                 <thead>
