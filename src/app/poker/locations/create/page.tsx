@@ -2,25 +2,31 @@
 
 import React, { useState, useContext } from 'react';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid'; // Import the uuid library
-import LocationService from '@/services/LocationService';
+import { v4 as uuidv4 } from 'uuid';
 import { AppContext } from '@/state/AppContext';
-import axios from 'axios'; // Import axios
-import { ILocation } from '@/domain/ILocation'; // Import ILocation interface
+import { ILocation } from '@/domain/ILocation';
+import LocationService from '@/services/LocationService';
 
 const CreateLocationPage: React.FC = () => {
   const [address, setAddress] = useState('');
-  const [error, setError] = useState<string>('');
-  const [success, setSuccess] = useState<string>('');
-
-  const context = useContext(AppContext);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+  const [loading, setLoading] = useState(false); // Add loading state
   const router = useRouter();
+  const context = useContext(AppContext);
+
+  if (!context) {
+    throw new Error('AppContext must be used within an AppState provider');
+  }
+
+  const { userInfo } = context;
 
   const validateForm = () => {
-    if (!address) {
+    if (address.trim() === '') {
       setError('Address is required.');
       return false;
     }
+    setError('');
     return true;
   };
 
@@ -28,39 +34,39 @@ const CreateLocationPage: React.FC = () => {
     e.preventDefault();
     if (!validateForm()) return;
 
-    if (!context || !context.userInfo) {
+    if (!userInfo) {
       setError('User not authenticated.');
       return;
     }
+
+    setLoading(true); // Set loading state to true
 
     try {
       const locationData: ILocation = {
         id: uuidv4(), // Generate a valid GUID for the id
         address, // Ensure the address is included
-        appUserId: context.userInfo.id // Ensure userInfo contains the user ID
+        appUserId: userInfo.id // Ensure userInfo contains the user ID
       };
 
       console.log('Submitting location data:', locationData);
 
-      const result = await LocationService.create(context.userInfo.jwt, locationData);
+      const storedJwt = localStorage.getItem('jwt');
+      if (storedJwt) {
+        const result = await LocationService.create(storedJwt, locationData);
 
-      if (result.errors) {
-        setError(result.errors.join(', '));
-        return;
+        setSuccess('Location created successfully. Redirecting to locations list...');
+        setError('');
+        setTimeout(() => {
+          router.push('/poker/locations');
+        }, 2000);
+      } else {
+        setError('User not authenticated.');
       }
-
-      setSuccess('Location created successfully. Redirecting to locations list...');
-      setError('');
-      setTimeout(() => {
-        router.push('/poker/locations');
-      }, 2000);
     } catch (error: any) {
       console.error('Error creating location:', error);
-      if (axios.isAxiosError(error)) {
-        setError(`Failed to create location: ${error.response?.data?.message || error.message}`);
-      } else {
-        setError(`Failed to create location: ${String(error)}`);
-      }
+      setError(`Failed to create location: ${error.message}`);
+    } finally {
+      setLoading(false); // Set loading state to false
     }
   };
 
@@ -77,9 +83,12 @@ const CreateLocationPage: React.FC = () => {
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="Enter location address"
+            disabled={loading} // Disable input while loading
           />
         </div>
-        <button type="submit" className="btn btn-primary">Create</button>
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          {loading ? 'Creating...' : 'Create'}
+        </button>
         {error && <p className="text-danger mt-3">{error}</p>}
         {success && <p className="text-success mt-3">{success}</p>}
       </form>

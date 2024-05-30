@@ -1,14 +1,17 @@
-import axios from "axios";
+import axios, { AxiosError } from "axios";
 import { IResultObject } from "./IResultObject";
 import { IJWTResponse } from "@/domain/identity/IJWTResponse";
 import { ILogin } from "@/domain/identity/ILogin";
 import { IRestApiErrorResponse } from "@/domain/IRestApiErrorResponse";
 
+// Base URL can be moved to a config file or environment variable for better manageability
+const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:5001/api/v1/identity/Account/';
+
 export default class AccountService {
     private constructor() {}
 
     private static httpClient = axios.create({
-        baseURL: 'http://localhost:5001/api/v1/identity/Account/',
+        baseURL: API_BASE_URL,
     });
 
     static async login(loginData: ILogin): Promise<IResultObject<IJWTResponse>> {
@@ -18,23 +21,18 @@ export default class AccountService {
                     "Content-Type": "application/json"
                 }
             });
-            if (response.status < 300) {
-                return {
-                    data: response.data
-                };
-            }
             return {
-                errors: [response.status.toString() + " " + response.statusText]
+                data: response.data
             };
-        } catch (error: any) {
+        } catch (error) {
             if (axios.isAxiosError(error)) {
                 const errorResponse = error.response?.data as IRestApiErrorResponse;
                 return {
-                    errors: [errorResponse.error || error.message]
+                    errors: [errorResponse?.error || "An unexpected error occurred."]
                 };
             } else {
                 return {
-                    errors: [JSON.stringify(error)]
+                    errors: [error instanceof Error ? error.message : "An unknown error occurred."]
                 };
             }
         }

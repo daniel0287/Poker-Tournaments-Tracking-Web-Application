@@ -4,35 +4,48 @@ import { AppContext } from "@/state/AppContext";
 import Link from "next/link";
 import { useContext } from "react";
 
-export default function Identity() {
-    const { userInfo, setUserInfo } = useContext(AppContext)!;
+const Identity = () => {
+    const context = useContext(AppContext);
+
+    if (!context) {
+        // Handle case where context is not available
+        return null;
+    }
+
+    const { userInfo } = context;
 
     return userInfo ? <LoggedIn /> : <LoggedOut />;
-
-}
-
+};
 
 const LoggedIn = () => {
-    const { userInfo, setUserInfo } = useContext(AppContext)!;
+    const context = useContext(AppContext);
 
-    const doLogout = () => {
-        setUserInfo(null);
-
+    if (!context) {
+        // Handle case where context is not available
+        return null;
     }
+
+    const { userInfo, setUserInfo } = context;
+
+    const doLogout = async () => {
+        // Add any necessary cleanup or API calls here
+        setUserInfo(null);
+        localStorage.removeItem('jwtResponse'); // Ensure JWT is removed from local storage on logout
+    };
 
     return (
         <ul className="navbar-nav">
             <li className="nav-item">
-                <Link href="/" className="nav-link text-dark" title="Manage">Hello</Link>
+                <Link href="/" className="nav-link text-dark" title="Manage">Hello, {userInfo?.firstName}</Link>
             </li>
             <li className="nav-item">
-                <Link onClick={(e) => doLogout()} href="/" className="nav-link text-dark" title="Manage">Logout</Link>
+                <Link href="/" className="nav-link text-dark" title="Logout" onClick={(e) => { e.preventDefault(); doLogout(); }}>Logout</Link>
             </li>
         </ul>
     );
-}
+};
 
-const LoggedOut = ( ) => {
+const LoggedOut = () => {
     return (
         <ul className="navbar-nav">
             <li className="nav-item">
@@ -43,4 +56,6 @@ const LoggedOut = ( ) => {
             </li>
         </ul>
     );
-}
+};
+
+export default Identity;

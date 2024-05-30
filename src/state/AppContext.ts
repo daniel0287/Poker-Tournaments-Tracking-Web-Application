@@ -1,3 +1,5 @@
+"use client"
+
 import { IUserInfo } from "@/domain/identity/IUserInfo";
 import { createContext } from "react";
 

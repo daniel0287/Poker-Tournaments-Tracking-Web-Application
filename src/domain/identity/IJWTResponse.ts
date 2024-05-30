@@ -1,4 +1,8 @@
 export interface IJWTResponse {
-    jwt: string;           // Rename fields to match IUserInfo
+    jwt: string;
     refreshToken: string;
+    userId: string;
+    email: string;
+    firstName: string;
+    lastName: string;
 }

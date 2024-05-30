@@ -45,8 +45,7 @@ export default class LocationService {
         try {
             const response = await LocationService.httpClient.post<ILocation>("", location, {
                 headers: {
-                    "Authorization": "Bearer " + jwt,
-                    "Content-Type": "application/json"
+                    "Authorization": "Bearer " + jwt
                 }
             });
             if (response.status < 300) {
@@ -54,7 +53,6 @@ export default class LocationService {
             }
             return { errors: [response.status.toString() + " " + response.statusText] };
         } catch (error: any) {
-            console.error('Error response data:', error.response?.data);
             return { errors: [JSON.stringify(error)] };
         }
     }

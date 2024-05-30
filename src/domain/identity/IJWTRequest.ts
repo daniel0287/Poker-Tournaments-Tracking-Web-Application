@@ -1,7 +1,4 @@
 export interface IJWTRequest {
-    Jwt: string;
-    RefreshToken: string;
-    FirstName: string;
-    LastName: string;
-    UserId: string;
+    jwt: string;
+    refreshToken: string;
 }

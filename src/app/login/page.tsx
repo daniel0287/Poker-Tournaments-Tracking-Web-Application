@@ -5,7 +5,6 @@ import axios from 'axios';
 import { useRouter } from 'next/navigation';
 import { AppContext } from "@/state/AppContext";
 import AccountService from "@/services/AccountService";
-import { IJWTResponse } from "@/domain/identity/IJWTResponse";
 import { IUserInfo } from "@/domain/identity/IUserInfo";
 
 const Login: React.FC = () => {
@@ -13,13 +12,14 @@ const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [validationError, setValidationError] = useState("");
+  const [loading, setLoading] = useState(false); // Add loading state
   const context = useContext(AppContext);
 
   if (!context) {
     throw new Error('AppContext must be used within an AppState provider');
   }
 
-  const { userInfo, setUserInfo } = context;
+  const { setUserInfo } = context;
 
   const validateAndLogin = async () => {
     if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
@@ -31,19 +31,21 @@ const Login: React.FC = () => {
       return;
     }
 
+    setLoading(true); // Set loading state to true
+
     try {
       const loginData = { email, password: pwd };
       const response = await AccountService.login(loginData);
       if (response.data) {
         const userInfo: IUserInfo = {
-          id: "dummy-id",  // Replace with actual id if available
+          id: response.data.userId,  // Use actual id from response
           email: email,
-          firstName: "dummy-firstname",  // Replace with actual first name if available
-          lastName: "dummy-lastname",  // Replace with actual last name if available
-          jwt: response.data.jwt,
-          refreshToken: response.data.refreshToken,
+          firstName: response.data.firstName,  // Use actual first name from response
+          lastName: response.data.lastName,  // Use actual last name from response
         };
         setUserInfo(userInfo);
+        localStorage.setItem('jwt', response.data.jwt);
+        localStorage.setItem('refreshToken', response.data.refreshToken);
         router.push("/");
       } else if (response.errors && response.errors.length > 0) {
         setValidationError(response.errors[0]);
@@ -55,6 +57,8 @@ const Login: React.FC = () => {
       } else {
         setValidationError('An unexpected error occurred. Please try again.');
       }
+    } finally {
+      setLoading(false); // Set loading state to false
     }
   };
 
@@ -73,6 +77,7 @@ const Login: React.FC = () => {
             className="form-control"
             autoComplete="email"
             placeholder="name@example.com"
+            disabled={loading} // Disable input while loading
           />
           <label htmlFor="email" className="form-label">Email</label>
         </div>
@@ -85,11 +90,14 @@ const Login: React.FC = () => {
             className="form-control"
             autoComplete="password"
             placeholder="password"
+            disabled={loading} // Disable input while loading
           />
           <label htmlFor="password" className="form-label">Password</label>
         </div>
         <div>
-          <button onClick={validateAndLogin} className="w-100 btn btn-lg btn-primary">Login</button>
+          <button onClick={validateAndLogin} className="w-100 btn btn-lg btn-primary" disabled={loading}>
+            {loading ? 'Logging in...' : 'Login'}
+          </button>
         </div>
       </div>
     </div>

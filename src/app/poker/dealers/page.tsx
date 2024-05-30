@@ -2,27 +2,31 @@
 
 import { IDealer } from "@/domain/IDealer";
 import DealerService from "@/services/DealerService";
-import { AppContext } from "@/state/AppContext";
 import { useContext, useEffect, useState } from "react";
 
 export default function Dealers() {
-    const [isLoading, setIsLoading] = useState(true);
     const [dealers, setDealers] = useState<IDealer[]>([]);
-    const { userInfo, setUserInfo } = useContext(AppContext)!;
 
-    const loadData = async () => {
-        const response = await DealerService.getAll(userInfo!.jwt);
+    useEffect(() => {
+        const fetchDealers = async () => {
+            try {
+                const storedJwtResponse = localStorage.getItem('jwtResponse');
+                if (storedJwtResponse) {
+                    const jwtResponse = JSON.parse(storedJwtResponse);
+                    const data = await DealerService.getAll(jwtResponse.jwt);
+                    if (data.data) {
+                        setDealers(data.data);
+                    } else {
+                        console.error('Failed to fetch dealers:', data.errors);
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to fetch dealers:', error);
+            }
+        };
 
-        if (response.data) {
-            setDealers(response.data);
-        }
-
-        setIsLoading(false);
-    };
-
-    useEffect(() => { loadData() }, []);
-
-    if (isLoading) return (<h1>Categories - LOADING</h1>);
+        fetchDealers();
+    }, []);
 
     return (
         <>
@@ -34,29 +38,19 @@ export default function Dealers() {
             <table className="table">
                 <thead>
                     <tr>
-                        <th>
-                            TournamentId
-                        </th>
-                        <th>
-                            Username
-                        </th>
+                        <th>TournamentId</th>
+                        <th>Username</th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
-                    {dealers.map( (item) =>
+                    {dealers.map((item) => (
                         <tr key={item.id}>
-                            <td>
-                                {item.tournamentId}
-                            </td>
-                            <td>
-                                {item.username}
-                            </td>
-                            <td>
-                            </td>
+                            <td>{item.tournamentId}</td>
+                            <td>{item.username}</td>
+                            <td></td>
                         </tr>
-
-                    )}
+                    ))}
                 </tbody>
             </table>
         </>
