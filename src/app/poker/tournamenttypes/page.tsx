@@ -4,32 +4,59 @@ import { ITournamentType } from "@/domain/ITournamentType";
 import TournamentTypeService from "@/services/TournamentTypeService";
 import { AppContext } from "@/state/AppContext";
 import { useContext, useEffect, useState } from "react";
+import Link from 'next/link';
+
 
 export default function TournamentTypes() {
     const [isLoading, setIsLoading] = useState(true);
     const [tournamentTypes, setTournamentTypes] = useState<ITournamentType[]>([]);
-    const { userInfo, setUserInfo } = useContext(AppContext)!;
+    const [error, setError] = useState<string | null>(null);
+    const context = useContext(AppContext);
+
+
+    if (!context) {
+        throw new Error('AppContext must be used within an AppState provider');
+    }
+
+    const { userInfo } = context;
 
     const loadData = async () => {
-        const response = await TournamentTypeService.getAll(userInfo!.jwt);
-
-        if (response.data) {
-            setTournamentTypes(response.data);
+        try {
+            const storedJwt = localStorage.getItem('jwt');
+            if (storedJwt) {
+                const response = await TournamentTypeService.getAll(storedJwt);
+                if (response.data) {
+                    setTournamentTypes(response.data);
+                } else {
+                    console.error("Failed to load tables:", response.errors);
+                    setError("Failed to load tables.");
+                }
+            } else {
+                setError("No JWT found. Please log in.");
+            }
+        } catch (error) {
+            console.error("Failed to load prizes:", error);
+            setError("An unexpected error occurred while loading prizes.");
+        } finally {
+            setIsLoading(false);
         }
-
-        setIsLoading(false);
     };
 
-    useEffect(() => { loadData() }, []);
+    useEffect(() => {
+        if (userInfo) {
+            loadData();
+        }
+    }, [userInfo]);
 
-    if (isLoading) return (<h1>Tournament Types - LOADING</h1>);
+    if (isLoading) return (<h1>Loading Prizes...</h1>);
+    if (error) return (<h1>{error}</h1>);
 
     return (
         <>
             <h1>Tournament Types</h1>
 
             <p>
-                <a href="/Admin/TournamentType/Create">Create New</a>
+                <a href="/poker/tournamenttypes/create">Create New</a>
             </p>
             <table className="table">
                 <thead>
@@ -62,9 +89,16 @@ export default function TournamentTypes() {
                                 {item.levelLength}
                             </td>
                             <td>
-                                {item.bbAnte}
+                                <input 
+                                    type="checkbox" 
+                                    checked={item.bbAnte} 
+                                    disabled 
+                                />
                             </td>
                             <td>
+                                <Link href={`/poker/tournamenttypes/details/${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/tournamenttypes/edit/${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/tournamenttypes/delete/${item.id}`}>Delete</Link>
                             </td>
                         </tr>
 

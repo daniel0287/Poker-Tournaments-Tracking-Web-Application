@@ -2,31 +2,52 @@
 
 import { IDealer } from "@/domain/IDealer";
 import DealerService from "@/services/DealerService";
+import { AppContext } from "@/state/AppContext";
 import { useContext, useEffect, useState } from "react";
+import Link from 'next/link';
 
 export default function Dealers() {
+    const [isLoading, setIsLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const context = useContext(AppContext);
     const [dealers, setDealers] = useState<IDealer[]>([]);
 
-    useEffect(() => {
-        const fetchDealers = async () => {
-            try {
-                const storedJwtResponse = localStorage.getItem('jwtResponse');
-                if (storedJwtResponse) {
-                    const jwtResponse = JSON.parse(storedJwtResponse);
-                    const data = await DealerService.getAll(jwtResponse.jwt);
-                    if (data.data) {
-                        setDealers(data.data);
-                    } else {
-                        console.error('Failed to fetch dealers:', data.errors);
-                    }
-                }
-            } catch (error) {
-                console.error('Failed to fetch dealers:', error);
-            }
-        };
+    if (!context) {
+        throw new Error('AppContext must be used within an AppState provider');
+    }
 
-        fetchDealers();
-    }, []);
+    const { userInfo } = context;
+
+    const loadData = async () => {
+        try {
+            const storedJwt = localStorage.getItem('jwt');
+            if (storedJwt) {
+                const response = await DealerService.getAll(storedJwt);
+                if (response.data) {
+                    setDealers(response.data);
+                } else {
+                    console.error("Failed to load dealers:", response.errors);
+                    setError("Failed to load dealers.");
+                }
+            } else {
+                setError("No JWT found. Please log in.");
+            }
+        } catch (error) {
+            console.error("Failed to load dealers:", error);
+            setError("An unexpected error occurred while loading dealers.");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (userInfo) {
+            loadData();
+        }
+    }, [userInfo]);
+
+    if (isLoading) return (<h1>Loading Locations...</h1>);
+    if (error) return (<h1>{error}</h1>);
 
     return (
         <>
@@ -48,7 +69,11 @@ export default function Dealers() {
                         <tr key={item.id}>
                             <td>{item.tournamentId}</td>
                             <td>{item.username}</td>
-                            <td></td>
+                            <td>
+                                <Link href={`/poker/dealers/details/${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/dealers/edit/${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/dealers/delete/${item.id}`}>Delete</Link>
+                            </td>
                         </tr>
                     ))}
                 </tbody>
