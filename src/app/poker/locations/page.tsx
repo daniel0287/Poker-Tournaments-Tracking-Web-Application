@@ -46,6 +46,19 @@ export default function Locations() {
         }
     }, [userInfo]);
 
+    const handleDelete = async (id: string) => {
+        const storedJwt = localStorage.getItem('jwt');
+        if (storedJwt) {
+            const response = await LocationService.delete(storedJwt, id);
+            if (!response.errors) {
+                setLocations(locations.filter(location => location.id !== id));
+            } else {
+                console.error("Failed to delete location:", response.errors);
+                setError("Failed to delete location.");
+            }
+        }
+    };
+
     if (isLoading) return (<h1>Loading Locations...</h1>);
     if (error) return (<h1>{error}</h1>);
 
@@ -71,7 +84,7 @@ export default function Locations() {
                             <td>
                                 <Link href={`/poker/locations/details/${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/locations/edit/${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/locations/delete/${item.id}`}>Delete</Link>
+                                <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>
                     ))}

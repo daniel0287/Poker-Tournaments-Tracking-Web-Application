@@ -48,6 +48,19 @@ export default function Tournaments() {
         }
     }, [userInfo]);
 
+    const handleDelete = async (id: string) => {
+        const storedJwt = localStorage.getItem('jwt');
+        if (storedJwt) {
+            const response = await TournamentService.delete(storedJwt, id);
+            if (!response.errors) {
+                setTournaments(tournaments.filter(tournament => tournament.id !== id));
+            } else {
+                console.error("Failed to delete tournament:", response.errors);
+                setError("Failed to delete tournament.");
+            }
+        }
+    };
+
     if (isLoading) return (<h1>Loading Prizes...</h1>);
     if (error) return (<h1>{error}</h1>);
 
@@ -136,7 +149,7 @@ export default function Tournaments() {
                             <td>
                                 <Link href={`/poker/tournaments/details/${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/tournaments/edit/${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/tournaments/delete/${item.id}`}>Delete</Link>
+                                <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>
 

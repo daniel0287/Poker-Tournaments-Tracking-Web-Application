@@ -46,7 +46,20 @@ export default function Dealers() {
         }
     }, [userInfo]);
 
-    if (isLoading) return (<h1>Loading Locations...</h1>);
+    const handleDelete = async (id: string) => {
+        const storedJwt = localStorage.getItem('jwt');
+        if (storedJwt) {
+            const response = await DealerService.delete(storedJwt, id);
+            if (!response.errors) {
+                setDealers(dealers.filter(dealer => dealer.id !== id));
+            } else {
+                console.error("Failed to delete dealer:", response.errors);
+                setError("Failed to delete dealer.");
+            }
+        }
+    };
+
+    if (isLoading) return (<h1>Loading Dealers...</h1>);
     if (error) return (<h1>{error}</h1>);
 
     return (
@@ -72,7 +85,7 @@ export default function Dealers() {
                             <td>
                                 <Link href={`/poker/dealers/details/${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/dealers/edit/${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/dealers/delete/${item.id}`}>Delete</Link>
+                                <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>
                     ))}

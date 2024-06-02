@@ -48,6 +48,19 @@ export default function Prizes() {
         }
     }, [userInfo]);
 
+    const handleDelete = async (id: string) => {
+        const storedJwt = localStorage.getItem('jwt');
+        if (storedJwt) {
+            const response = await PrizeService.delete(storedJwt, id);
+            if (!response.errors) {
+                setPrizes(prizes.filter(prize => prize.id !== id));
+            } else {
+                console.error("Failed to delete prize:", response.errors);
+                setError("Failed to delete prize.");
+            }
+        }
+    };
+
     if (isLoading) return (<h1>Loading Prizes...</h1>);
     if (error) return (<h1>{error}</h1>);
 
@@ -106,7 +119,7 @@ export default function Prizes() {
                             <td>
                                 <Link href={`/poker/prizes/details/${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/prizes/edit/${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/prizes/delete/${item.id}`}>Delete</Link>
+                                <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>
 

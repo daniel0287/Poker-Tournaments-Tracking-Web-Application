@@ -46,6 +46,19 @@ export default function Placements() {
             loadData();
         }
     }, [userInfo]);
+    
+    const handleDelete = async (id: string) => {
+        const storedJwt = localStorage.getItem('jwt');
+        if (storedJwt) {
+            const response = await PlacementService.delete(storedJwt, id);
+            if (!response.errors) {
+                setPlacements(placements.filter(placement => placement.id !== id));
+            } else {
+                console.error("Failed to delete placement:", response.errors);
+                setError("Failed to delete placement.");
+            }
+        }
+    };
 
     if (isLoading) return (<h1>Loading Placements...</h1>);
     if (error) return (<h1>{error}</h1>);
@@ -72,7 +85,7 @@ export default function Placements() {
                             <td>
                                 <Link href={`/poker/locations/details/${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/locations/edit/${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/locations/delete/${item.id}`}>Delete</Link>
+                                <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>
                     ))}

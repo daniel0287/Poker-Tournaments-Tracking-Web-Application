@@ -31,6 +31,22 @@ export default class DealerService{
         }
     }
 
+    static async getById(jwt: string, id: string): Promise<IResultObject<IDealer>> {
+      try {
+          const response = await DealerService.httpClient.get<IDealer>(`/${id}`, {
+              headers: {
+                  "Authorization": "Bearer " + jwt
+              }
+          });
+          if (response.status < 300) {
+              return { data: response.data };
+          }
+          return { errors: [response.status.toString() + " " + response.statusText] };
+      } catch (error: any) {
+          return { errors: [JSON.stringify(error)] };
+      }
+  }
+
     static async create(jwt: string, dealer: IDealer): Promise<IResultObject<IDealer>> {
         try {
           const response = await DealerService.httpClient.post<IDealer>("", dealer, {

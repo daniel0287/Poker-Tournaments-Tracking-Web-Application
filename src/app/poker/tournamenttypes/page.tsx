@@ -48,6 +48,19 @@ export default function TournamentTypes() {
         }
     }, [userInfo]);
 
+    const handleDelete = async (id: string) => {
+        const storedJwt = localStorage.getItem('jwt');
+        if (storedJwt) {
+            const response = await TournamentTypeService.delete(storedJwt, id);
+            if (!response.errors) {
+                setTournamentTypes(tournamentTypes.filter(tournamentTypes => tournamentTypes.id !== id));
+            } else {
+                console.error("Failed to delete tournament:", response.errors)
+                setError("Failed to delete tournament type.")
+            }
+        }
+    }
+
     if (isLoading) return (<h1>Loading Prizes...</h1>);
     if (error) return (<h1>{error}</h1>);
 
@@ -98,7 +111,7 @@ export default function TournamentTypes() {
                             <td>
                                 <Link href={`/poker/tournamenttypes/details/${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/tournamenttypes/edit/${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/tournamenttypes/delete/${item.id}`}>Delete</Link>
+                                <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>
 
