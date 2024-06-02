@@ -89,7 +89,7 @@ export default function Units() {
                             </td>
                             <td>
                                 <Link href={`/poker/units/details/${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/units/edit/${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/units/edit?page=${item.id}`}>Edit</Link> | 
                                 <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>

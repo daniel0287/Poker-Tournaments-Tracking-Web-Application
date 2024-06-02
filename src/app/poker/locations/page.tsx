@@ -83,7 +83,7 @@ export default function Locations() {
                             <td>{item.appUserId}</td>
                             <td>
                                 <Link href={`/poker/locations/details/${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/locations/edit/${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/locations/edit?page=${item.id}`}>Edit</Link> | 
                                 <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>

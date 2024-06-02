@@ -40,6 +40,9 @@ export default function Header() {
                             <li className="nav-item">
                                 <Link href="/poker/units" className="nav-link text-dark">Units</Link>
                             </li>
+                            <li className="nav-item">
+                                <Link href="/poker/userintournaments" className="nav-link text-dark">UserInTournaments</Link>
+                            </li>
                         </ul>
                         <Identity/>
                     </div>

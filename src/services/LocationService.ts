@@ -6,7 +6,7 @@ export default class LocationService {
     private constructor() {}
 
     private static httpClient = axios.create({
-        baseURL: 'http://localhost:5001/api/v1/Locations', // Update with your backend URL
+        baseURL: 'http://localhost:5001/api/v1/Locations',
     });
 
     static async getAll(jwt: string): Promise<IResultObject<ILocation[]>> {
@@ -21,7 +21,7 @@ export default class LocationService {
             }
             return { errors: [response.status.toString() + " " + response.statusText] };
         } catch (error: any) {
-            return { errors: [JSON.stringify(error)] };
+            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
         }
     }
 
@@ -37,7 +37,7 @@ export default class LocationService {
             }
             return { errors: [response.status.toString() + " " + response.statusText] };
         } catch (error: any) {
-            return { errors: [JSON.stringify(error)] };
+            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
         }
     }
 
@@ -53,7 +53,7 @@ export default class LocationService {
             }
             return { errors: [response.status.toString() + " " + response.statusText] };
         } catch (error: any) {
-            return { errors: [JSON.stringify(error)] };
+            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
         }
     }
 
@@ -64,12 +64,19 @@ export default class LocationService {
                     "Authorization": "Bearer " + jwt
                 }
             });
-            if (response.status < 300) {
-                return { data: response.data };
+            console.log("Update response:", response);  // Log the response for debugging
+            if (response.status === 204) {
+                return {
+                    data: location
+                };
+            } else if (response.status < 300) {
+                return {
+                    data: response.data
+                };
             }
             return { errors: [response.status.toString() + " " + response.statusText] };
         } catch (error: any) {
-            return { errors: [JSON.stringify(error)] };
+            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
         }
     }
 
@@ -85,7 +92,7 @@ export default class LocationService {
             }
             return { errors: [response.status.toString() + " " + response.statusText] };
         } catch (error: any) {
-            return { errors: [JSON.stringify(error)] };
+            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
         }
     }
 }

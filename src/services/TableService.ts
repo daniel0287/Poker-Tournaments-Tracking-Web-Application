@@ -31,6 +31,28 @@ export default class TableService {
         }
     }
 
+    static async getById(jwt: string, id: string): Promise<IResultObject<ITable>> {
+        try {
+            const response = await TableService.httpClient.get<ITable>(`/${id}`, {
+                headers: {
+                    "Authorization": "Bearer " + jwt
+                }
+            });
+            if (response.status < 300) {
+                return {
+                    data: response.data
+                };
+            }
+            return {
+                errors: [response.status.toString() + " " + response.statusText]
+            };
+        } catch (error: any) {
+            return {
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
+            };
+        }
+    }
+
     static async create(jwt: string, table: ITable): Promise<IResultObject<ITable>> {
         try {
             const response = await TableService.httpClient.post<ITable>("", table, {
@@ -62,7 +84,12 @@ export default class TableService {
                     "Content-Type": "application/json"
                 }
             });
-            if (response.status < 300) {
+            console.log("Update response:", response);  // Log the response for debugging
+            if (response.status === 204) {
+                return {
+                    data: table
+                };
+            } else if (response.status < 300) {
                 return {
                     data: response.data
                 };
@@ -72,7 +99,7 @@ export default class TableService {
             };
         } catch (error: any) {
             return {
-                errors: [JSON.stringify(error)]
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
             };
         }
     }
@@ -99,4 +126,3 @@ export default class TableService {
         }
     }
 }
-

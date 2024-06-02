@@ -31,6 +31,28 @@ export default class UserInTournamentService {
         }
     }
 
+    static async getById(jwt: string, id: string): Promise<IResultObject<IUserInTournament>> {
+        try {
+            const response = await UserInTournamentService.httpClient.get<IUserInTournament>(`/${id}`, {
+                headers: {
+                    "Authorization": "Bearer " + jwt
+                }
+            });
+            if (response.status < 300) {
+                return {
+                    data: response.data
+                };
+            }
+            return {
+                errors: [response.status.toString() + " " + response.statusText]
+            };
+        } catch (error: any) {
+            return {
+                errors: [JSON.stringify(error)]
+            };
+        }
+    }
+
     static async create(jwt: string, userInTournament: IUserInTournament): Promise<IResultObject<IUserInTournament>> {
         try {
             const response = await UserInTournamentService.httpClient.post<IUserInTournament>("", userInTournament, {

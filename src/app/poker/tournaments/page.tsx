@@ -148,7 +148,7 @@ export default function Tournaments() {
                             </td>
                             <td>
                                 <Link href={`/poker/tournaments/details/${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/tournaments/edit/${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/tournaments/edit?page=${item.id}`}>Edit</Link> | 
                                 <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>

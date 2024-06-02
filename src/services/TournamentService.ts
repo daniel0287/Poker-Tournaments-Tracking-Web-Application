@@ -31,6 +31,28 @@ export default class TournamentService {
         }
     }
 
+    static async getById(jwt: string, id: string): Promise<IResultObject<ITournament>> {
+        try {
+            const response = await TournamentService.httpClient.get<ITournament>(`/${id}`, {
+                headers: {
+                    "Authorization": "Bearer " + jwt
+                }
+            });
+            if (response.status < 300) {
+                return {
+                    data: response.data
+                };
+            }
+            return {
+                errors: [response.status.toString() + " " + response.statusText]
+            };
+        } catch (error: any) {
+            return {
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
+            };
+        }
+    }
+
     static async create(jwt: string, tournament: ITournament): Promise<IResultObject<ITournament>> {
         try {
             const response = await TournamentService.httpClient.post<ITournament>("", tournament, {
@@ -62,7 +84,12 @@ export default class TournamentService {
                     "Content-Type": "application/json"
                 }
             });
-            if (response.status < 300) {
+            console.log("Update response:", response);  // Log the response for debugging
+            if (response.status === 204) {
+                return {
+                    data: tournament
+                };
+            } else if (response.status < 300) {
                 return {
                     data: response.data
                 };
@@ -72,7 +99,7 @@ export default class TournamentService {
             };
         } catch (error: any) {
             return {
-                errors: [JSON.stringify(error)]
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
             };
         }
     }
@@ -98,6 +125,4 @@ export default class TournamentService {
             };
         }
     }
-
-    // Add other methods as needed, ensuring they align with the backend's endpoints and data formats
 }

@@ -31,6 +31,28 @@ export default class PrizeService {
         }
     }
 
+    static async getById(jwt: string, id: string): Promise<IResultObject<IPrize>> {
+        try {
+            const response = await PrizeService.httpClient.get<IPrize>(`/${id}`, {
+                headers: {
+                    "Authorization": "Bearer " + jwt
+                }
+            });
+            if (response.status < 300) {
+                return {
+                    data: response.data
+                };
+            }
+            return {
+                errors: [response.status.toString() + " " + response.statusText]
+            };
+        } catch (error: any) {
+            return {
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
+            };
+        }
+    }
+
     static async create(jwt: string, prize: IPrize): Promise<IResultObject<IPrize>> {
         try {
             const response = await PrizeService.httpClient.post<IPrize>("", prize, {
@@ -62,7 +84,12 @@ export default class PrizeService {
                     "Content-Type": "application/json"
                 }
             });
-            if (response.status < 300) {
+            console.log("Update response:", response);  // Log the response for debugging
+            if (response.status === 204) {
+                return {
+                    data: prize
+                };
+            } else if (response.status < 300) {
                 return {
                     data: response.data
                 };
@@ -72,7 +99,7 @@ export default class PrizeService {
             };
         } catch (error: any) {
             return {
-                errors: [JSON.stringify(error)]
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
             };
         }
     }

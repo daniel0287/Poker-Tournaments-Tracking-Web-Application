@@ -1,66 +1,123 @@
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import LocationService from "@/services/LocationService";
-import { AppContext } from "@/state/AppContext";
-import { useContext } from "react";
+"use client"
 
-export default function EditLocation({ params }: { params: { id: string } }) {
+import { useState, useEffect, useContext } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AppContext } from "@/state/AppContext";
+import TournamentTypeService from "@/services/TournamentTypeService";
+import { ITournamentType } from "@/domain/ITournamentType";
+
+export default function EditTournamentType() {
+    const [tournamentType, setTournamentType] = useState<ITournamentType | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const context = useContext(AppContext);
     const router = useRouter();
-    const [name, setName] = useState("");
-    const [address, setAddress] = useState("");
-    const [validationError, setValidationError] = useState("");
-    const { userInfo } = useContext(AppContext)!;
+    const searchParams = useSearchParams();
+    const id = searchParams.get('page');
 
     useEffect(() => {
-        const loadLocation = async () => {
-            const response = await LocationService.getById(userInfo!.jwt, params.id);
-            if (response.data) {
-                setName(response.data.name);
-                setAddress(response.data.address);
-            }
-        };
-        loadLocation();
-    }, [params.id, userInfo]);
-
-    const handleSubmit = async () => {
-        if (name.length < 1 || address.length < 1) {
-            setValidationError("Invalid input lengths");
-            return;
+        if (id) {
+            const loadTournamentType = async () => {
+                const storedJwt = localStorage.getItem('jwt');
+                if (storedJwt) {
+                    try {
+                        const response = await TournamentTypeService.getById(storedJwt, id);
+                        if (response.data) {
+                            setTournamentType(response.data);
+                        } else {
+                            setError("Failed to load tournament type.");
+                        }
+                    } catch (err) {
+                        console.error("Error fetching tournament type data: ", err);
+                        setError("An error occurred while fetching tournament type data.");
+                    }
+                } else {
+                    setError("No JWT found. Please log in.");
+                }
+            };
+            loadTournamentType();
         }
+    }, [id]);
 
-        const location = { id: params.id, name, address };
-        const response = await LocationService.update(userInfo!.jwt, location);
-
-        if (response.data) {
-            router.push("/poker/locations");
-        } else if (response.errors && response.errors.length > 0) {
-            setValidationError(response.errors[0]);
+    const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (tournamentType && id) {
+            const storedJwt = localStorage.getItem('jwt');
+            if (storedJwt) {
+                try {
+                    const response = await TournamentTypeService.update(storedJwt, id, tournamentType);
+                    console.log("Response from update:", response);  // Log the response for debugging
+                    if (response.data) {
+                        router.push('/poker/tournamenttypes');
+                    } else {
+                        console.error("Failed update response:", response);  // Log the failed response
+                        setError(`Failed to update tournament type: ${response.errors?.join(", ")}`);
+                    }
+                } catch (err) {
+                    console.error("Error updating tournament type data: ", err);
+                    setError("An error occurred while updating tournament type data.");
+                }
+            } else {
+                setError("No JWT found. Please log in.");
+            }
         }
     };
 
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value, type, checked } = e.target;
+        const newValue = type === "checkbox" ? checked : value;
+        setTournamentType((prevTournamentType) => (prevTournamentType ? { ...prevTournamentType, [name]: newValue } : null));
+    };
+
+    if (error) {
+        return <div>{error}</div>;
+    }
+
+    if (!tournamentType) {
+        return <div>Loading...</div>;
+    }
+
     return (
-        <div className="row">
-            <div className="col-md-5">
-                <h2>Edit Location</h2>
-                <hr/>
-                <div className="text-danger" role="alert">{validationError}</div>
-                <div className="form-floating mb-3">
-                    <input value={name}
-                        onChange={(e) => { setName(e.target.value); setValidationError(""); }}
-                        id="name" type="text" className="form-control" placeholder="Name"/>
-                    <label htmlFor="name" className="form-label">Name</label>
-                </div>
-                <div className="form-floating mb-3">
+        <div>
+            <h1>Edit Tournament Type</h1>
+            <form onSubmit={handleSubmit}>
+                <div>
+                    <label>Name</label>
                     <input 
-                        value={address} 
-                        onChange={(e) => { setAddress(e.target.value); setValidationError(""); }}
-                        id="address" type="text" className="form-control" placeholder="Address"/>
-                    <label htmlFor="address" className="form-label">Address</label>
+                        type="text" 
+                        name="name" 
+                        value={tournamentType.name} 
+                        onChange={handleChange} 
+                    />
                 </div>
                 <div>
-                    <button onClick={handleSubmit} className="w-100 btn btn-lg btn-primary">Update</button>
+                    <label>Players Per Table</label>
+                    <input 
+                        type="number" 
+                        name="playersPerTable" 
+                        value={tournamentType.playersPerTable} 
+                        onChange={handleChange} 
+                    />
                 </div>
-            </div>
+                <div>
+                    <label>Level Length</label>
+                    <input 
+                        type="number" 
+                        name="levelLength" 
+                        value={tournamentType.levelLength} 
+                        onChange={handleChange} 
+                    />
+                </div>
+                <div>
+                    <label>BB Ante</label>
+                    <input 
+                        type="checkbox" 
+                        name="bbAnte" 
+                        checked={tournamentType.bbAnte} 
+                        onChange={handleChange} 
+                    />
+                </div>
+                <button type="submit">Save</button>
+            </form>
         </div>
     );
 }

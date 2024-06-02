@@ -118,7 +118,7 @@ export default function Prizes() {
                             </td>
                             <td>
                                 <Link href={`/poker/prizes/details/${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/prizes/edit/${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/prizes/edit?page=${item.id}`}>Edit</Link> | 
                                 <button onClick={() => handleDelete(item.id)}>Delete</button>
                             </td>
                         </tr>
