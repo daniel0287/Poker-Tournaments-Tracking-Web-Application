@@ -85,7 +85,7 @@ export default function Dealers() {
                             <td>
                                 <Link href={`/poker/dealers/edit?page=${item.id}`}>Edit</Link> | 
                                 <Link href={`/poker/dealers/details?page=${item.id}`}>Details</Link> | 
-                                <button onClick={() => handleDelete(item.id)}>Delete</button>
+                                <Link href={`/poker/dealers/delete?page=${item.id}`}>Delete</Link> | 
                             </td>
                         </tr>
                     ))}

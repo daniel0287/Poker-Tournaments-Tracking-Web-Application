@@ -48,7 +48,7 @@ export default class UserInTournamentService {
             };
         } catch (error: any) {
             return {
-                errors: [JSON.stringify(error)]
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
             };
         }
     }
@@ -84,7 +84,12 @@ export default class UserInTournamentService {
                     "Content-Type": "application/json"
                 }
             });
-            if (response.status < 300) {
+            console.log("Update response:", response);  // Log the response for debugging
+            if (response.status === 204) {
+                return {
+                    data: userInTournament
+                };
+            } else if (response.status < 300) {
                 return {
                     data: response.data
                 };
@@ -94,10 +99,12 @@ export default class UserInTournamentService {
             };
         } catch (error: any) {
             return {
-                errors: [JSON.stringify(error)]
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
             };
         }
     }
+    
+    
 
     static async delete(jwt: string, id: string): Promise<IResultObject<null>> {
         try {

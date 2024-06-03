@@ -6,7 +6,7 @@ import { AppContext } from "@/state/AppContext";
 import UnitService from "@/services/UnitService";
 import { IUnit } from "@/domain/IUnit";
 
-export default function EditUnit() {
+export default function EditUnit() { 
     const [unit, setUnit] = useState<IUnit | null>(null);
     const [error, setError] = useState<string | null>(null);
     const context = useContext(AppContext);

@@ -84,8 +84,8 @@ export default function UserInTournaments() {
                             <td>{item.appUserId}</td>
                             <td>
                                 <Link href={`/poker/userintournaments/details/${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/userintournaments/edit/${item.id}`}>Edit</Link> | 
-                                <button onClick={() => handleDelete(item.id)}>Delete</button>
+                                <Link href={`/poker/userintournaments/edit?page=${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/userintournaments/delete?page=${item.id}`}>Delete</Link> | 
                             </td>
                         </tr>
                     )}
