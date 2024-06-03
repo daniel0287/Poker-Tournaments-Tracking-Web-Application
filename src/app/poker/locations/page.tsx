@@ -82,7 +82,7 @@ export default function Locations() {
                             <td>{item.address}</td>
                             <td>{item.appUserId}</td>
                             <td>
-                                <Link href={`/poker/locations/details/${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/locations/details?page=${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/locations/edit?page=${item.id}`}>Edit</Link> | 
                                 <Link href={`/poker/locations/delete?page=${item.id}`}>Delete</Link> | 
                             </td>

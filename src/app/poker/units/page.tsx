@@ -88,7 +88,7 @@ export default function Units() {
                                 {item.name}
                             </td>
                             <td>
-                                <Link href={`/poker/units/details/${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/units/details?page=${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/units/edit?page=${item.id}`}>Edit</Link> | 
                                 <Link href={`/poker/units/delete?page=${item.id}`}>Delete</Link> | 
                             </td>

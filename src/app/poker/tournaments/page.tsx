@@ -147,7 +147,7 @@ export default function Tournaments() {
                                 {item.maxPlayers}
                             </td>
                             <td>
-                                <Link href={`/poker/tournaments/details/${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/tournaments/details?page=${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/tournaments/edit?page=${item.id}`}>Edit</Link> | 
                                 <Link href={`/poker/tournaments/delete?page=${item.id}`}>Delete</Link> | 
                             </td>

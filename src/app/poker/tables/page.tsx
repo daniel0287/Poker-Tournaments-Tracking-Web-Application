@@ -93,7 +93,7 @@ export default function Tables() {
                                 {item.tournamentId}
                             </td>
                             <td>
-                                <Link href={`/poker/tables/details/${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/tables/details?page=${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/tables/edit?page=${item.id}`}>Edit</Link> | 
                                 <Link href={`/poker/tables/delete?page=${item.id}`}>Delete</Link> | 
                             </td>

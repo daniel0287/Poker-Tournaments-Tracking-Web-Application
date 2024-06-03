@@ -117,7 +117,7 @@ export default function Prizes() {
                                 {item.description}
                             </td>
                             <td>
-                                <Link href={`/poker/prizes/details/${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/prizes/details?page=${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/prizes/edit?page=${item.id}`}>Edit</Link> | 
                                 <Link href={`/poker/prizes/delete?page=${item.id}`}>Delete</Link> | 
                             </td>

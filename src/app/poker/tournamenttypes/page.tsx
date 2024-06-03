@@ -109,7 +109,7 @@ export default function TournamentTypes() {
                                 />
                             </td>
                             <td>
-                                <Link href={`/poker/tournamenttypes/details/${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/tournamenttypes/details?page=${item.id}`}>Details</Link> | 
                                 <Link href={`/poker/tournamenttypes/edit?page=${item.id}`}>Edit</Link> | 
                                 <Link href={`/poker/tournamenttypes/delete?page=${item.id}`}>Delete</Link> | 
                             </td>
