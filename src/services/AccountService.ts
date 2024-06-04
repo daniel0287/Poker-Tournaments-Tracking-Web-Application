@@ -21,6 +21,7 @@ export default class AccountService {
                     "Content-Type": "application/json"
                 }
             });
+            console.log('Login response:', response.data); // Add this log statement
             return {
                 data: response.data
             };

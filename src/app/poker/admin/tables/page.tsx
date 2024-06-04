@@ -48,20 +48,8 @@ export default function Tables() {
         }
     }, [userInfo]);
 
-    const handleDelete = async (id: string) => {
-        const storedJwt = localStorage.getItem('jwt');
-        if (storedJwt) {
-            const response = await TableService.delete(storedJwt, id);
-            if (!response.errors) {
-                setTables(tables.filter(table => table.id !== id));
-            } else {
-                console.error("Failed to delete table:", response.errors);
-                setError("Failed to delete table.");
-            }
-        }
-    };
 
-    if (isLoading) return (<h1>Loading Prizes...</h1>);
+    if (isLoading) return (<h1>Loading Tables...</h1>);
     if (error) return (<h1>{error}</h1>);
 
     return (
@@ -78,7 +66,7 @@ export default function Tables() {
                             Table Number
                         </th>
                         <th>
-                            Tournament Title
+                            Tournament
                         </th>
                         <th></th>
                     </tr>
@@ -90,7 +78,7 @@ export default function Tables() {
                                 {item.number}
                             </td>
                             <td>
-                                {item.tournamentId}
+                                {item.tournament?.title}
                             </td>
                             <td>
                                 <Link href={`/poker/tables/details?page=${item.id}`}>Details</Link> | 

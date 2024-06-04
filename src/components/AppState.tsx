@@ -10,13 +10,18 @@ export default function AppState({
     children: React.ReactNode;
 }>) {
     const [userInfo, setUserInfo] = useState<IUserInfo | null>(null);
+    const [userRole, setUserRole] = useState<string | null>(null); // Add userRole state
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
             // Try to get user info from local storage on initial load
             const storedUserInfo = localStorage.getItem('userInfo');
+            const storedUserRole = localStorage.getItem('userRole'); // Get storedUserRole from local storage
             if (storedUserInfo) {
                 setUserInfo(JSON.parse(storedUserInfo));
+            }
+            if (storedUserRole) {
+                setUserRole(storedUserRole); // Set userRole from local storage
             }
         }
     }, []);
@@ -32,8 +37,19 @@ export default function AppState({
         }
     }, [userInfo]);
 
+    useEffect(() => {
+        // Update local storage whenever userRole changes
+        if (typeof window !== 'undefined') {
+            if (userRole) {
+                localStorage.setItem('userRole', userRole);
+            } else {
+                localStorage.removeItem('userRole');
+            }
+        }
+    }, [userRole]);
+
     return (
-        <AppContext.Provider value={{ userInfo, setUserInfo }}>
+        <AppContext.Provider value={{ userInfo, setUserInfo, userRole, setUserRole }}>
             {children}
         </AppContext.Provider>
     );

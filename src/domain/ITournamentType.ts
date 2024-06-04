@@ -6,4 +6,5 @@ export interface ITournamentType {
     playersPerTable: number;
     levelLength: number;
     bbAnte: boolean;
+    tournaments?: ITournament[];
 }

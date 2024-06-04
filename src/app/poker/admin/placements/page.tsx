@@ -2,13 +2,20 @@
 
 import { IPlacement } from "@/domain/IPlacement";
 import PlacementService from "@/services/PlacementService";
+import TournamentService from "@/services/TournamentService"; // Import the TournamentService
 import { AppContext } from "@/state/AppContext";
 import { useContext, useEffect, useState } from "react";
 import Link from 'next/link';
 
+interface ITournament {
+    id: string;
+    title: string;
+}
+
 export default function Placements() {
     const [isLoading, setIsLoading] = useState(true);
     const [placements, setPlacements] = useState<IPlacement[]>([]);
+    const [tournaments, setTournaments] = useState<ITournament[]>([]); // State for tournaments
     const [error, setError] = useState<string | null>(null);
     const context = useContext(AppContext);
 
@@ -22,20 +29,24 @@ export default function Placements() {
         try {
             const storedJwt = localStorage.getItem('jwt');
             if (storedJwt) {
-                const response = await PlacementService.getAll(storedJwt);
-                if (response.data) {
-                    setPlacements(response.data);
-                    console.log('Fetched Placements:', response.data); // Add this line to debug
+                const [placementResponse, tournamentResponse] = await Promise.all([
+                    PlacementService.getAll(storedJwt),
+                    TournamentService.getAll(storedJwt)
+                ]);
+
+                if (placementResponse.data && tournamentResponse.data) {
+                    setPlacements(placementResponse.data);
+                    setTournaments(tournamentResponse.data);
                 } else {
-                    console.error("Failed to load placements:", response.errors);
-                    setError("Failed to load placements.");
+                    console.error("Failed to load data:", placementResponse.errors, tournamentResponse.errors);
+                    setError("Failed to load data.");
                 }
             } else {
                 setError("No JWT found. Please log in.");
             }
         } catch (error) {
-            console.error("Failed to load placements:", error);
-            setError("An unexpected error occurred while loading placements.");
+            console.error("Failed to load data:", error);
+            setError("An unexpected error occurred while loading data.");
         } finally {
             setIsLoading(false);
         }
@@ -60,6 +71,11 @@ export default function Placements() {
         }
     };
 
+    const getTournamentTitle = (tournamentId: string) => {
+        const tournament = tournaments.find(t => t.id === tournamentId);
+        return tournament ? tournament.title : "Unknown Tournament";
+    };
+
     if (isLoading) return (<h1>Loading Placements...</h1>);
     if (error) return (<h1>{error}</h1>);
 
@@ -81,11 +97,11 @@ export default function Placements() {
                     {placements.map((item) => (
                         <tr key={item.id}>
                             <td>{item.number}</td>
-                            <td>{item.tournamentId}</td>
+                            <td>{getTournamentTitle(item.tournamentId)}</td>
                             <td>
-                                <Link href={`/poker/placements/details?page=${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/placements/edit?page=${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/placements/delete?page=${item.id}`}>Delete</Link> | 
+                                <Link href={`/poker/placements/admin/details?page=${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/placements/admin/edit?page=${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/placements/admin/delete?page=${item.id}`}>Delete</Link> | 
                             </td>
                         </tr>
                     ))}

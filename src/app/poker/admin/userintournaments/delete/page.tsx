@@ -2,13 +2,13 @@
 
 import { useState, useEffect, useContext } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import PrizeService from "@/services/PrizeService";
-import { IPrize } from "@/domain/IPrize";
+import UserInTournamentService from "@/services/UserInTournamentService";
+import { IUserInTournament } from "@/domain/IUserInTournament";
 import { AppContext } from "@/state/AppContext";
 import Link from 'next/link';
 
-export default function DeletePrizePage() {
-    const [prize, setPrize] = useState<IPrize | null>(null);
+export default function DeleteUserInTournamentPage() {
+    const [userInTournament, setUserInTournament] = useState<IUserInTournament | null>(null);
     const [error, setError] = useState<string | null>(null);
     const context = useContext(AppContext);
     const router = useRouter();
@@ -17,43 +17,43 @@ export default function DeletePrizePage() {
 
     useEffect(() => {
         if (id) {
-            const fetchPrize = async () => {
+            const fetchUserInTournament = async () => {
                 const storedJwt = localStorage.getItem('jwt');
                 if (storedJwt) {
                     try {
-                        const response = await PrizeService.getById(storedJwt, id);
+                        const response = await UserInTournamentService.getById(storedJwt, id);
                         if (response.data) {
-                            setPrize(response.data);
+                            setUserInTournament(response.data);
                         } else {
-                            setError("Failed to load prize.");
+                            setError("Failed to load user in tournament.");
                         }
                     } catch (err) {
-                        console.error("Error fetching prize data: ", err);
-                        setError("An error occurred while fetching prize data.");
+                        console.error("Error fetching user in tournament data: ", err);
+                        setError("An error occurred while fetching user in tournament data.");
                     }
                 } else {
                     setError("No JWT found. Please log in.");
                 }
             };
-            fetchPrize();
+            fetchUserInTournament();
         }
     }, [id]);
 
     const handleDelete = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const storedJwt = localStorage.getItem('jwt');
-        if (storedJwt && prize) {
+        if (storedJwt && userInTournament) {
             try {
-                const response = await PrizeService.delete(storedJwt, prize.id);
+                const response = await UserInTournamentService.delete(storedJwt, userInTournament.id);
                 if (!response.errors) {
-                    router.push('/poker/prizes');
+                    router.push('/poker/userintournaments');
                 } else {
-                    console.error("Failed to delete prize:", response.errors);
-                    setError(`Failed to delete prize: ${response.errors.join(", ")}`);
+                    console.error("Failed to delete user in tournament:", response.errors);
+                    setError(`Failed to delete user in tournament: ${response.errors.join(", ")}`);
                 }
             } catch (err) {
-                console.error("Error deleting prize: ", err);
-                setError("An error occurred while deleting prize.");
+                console.error("Error deleting user in tournament: ", err);
+                setError("An error occurred while deleting user in tournament.");
             }
         }
     };
@@ -62,7 +62,7 @@ export default function DeletePrizePage() {
         return <div>{error}</div>;
     }
 
-    if (!prize) {
+    if (!userInTournament) {
         return <div>Loading...</div>;
     }
 
@@ -72,24 +72,18 @@ export default function DeletePrizePage() {
                 <h1>Delete</h1>
                 <h3>Are you sure you want to delete this?</h3>
                 <div>
-                    <h4>Prize</h4>
+                    <h4>User in Tournament</h4>
                     <hr />
                     <dl className="row">
-                        <dt className="col-sm-2">Name</dt>
-                        <dd className="col-sm-10">{prize.name}</dd>
-                        <dt className="col-sm-2">Placement</dt>
-                        <dd className="col-sm-10">{prize.placementId}</dd>
-                        <dt className="col-sm-2">Type</dt>
-                        <dd className="col-sm-10">{prize.type}</dd>
-                        <dt className="col-sm-2">Amount</dt>
-                        <dd className="col-sm-10">{prize.amount}</dd>
-                        <dt className="col-sm-2">Description</dt>
-                        <dd className="col-sm-10">{prize.description}</dd>
+                        <dt className="col-sm-2">Tournament</dt>
+                        <dd className="col-sm-10">{userInTournament.tournament?.title}</dd>
+                        <dt className="col-sm-2">User ID</dt>
+                        <dd className="col-sm-10">{userInTournament.appUserId}</dd>
                     </dl>
                     <form onSubmit={handleDelete}>
-                        <input type="hidden" name="Id" value={prize.id} />
+                        <input type="hidden" name="Id" value={userInTournament.id} />
                         <button type="submit" className="btn btn-danger">Delete</button> |
-                        <Link href="/poker/prizes">Back to List</Link>
+                        <Link href="/poker/userintournaments">Back to List</Link>
                         <input name="__RequestVerificationToken" type="hidden" value="CfDJ8PSEk8pDmzlCkrmpyr3d8XVPhMZvWIFeEfcz0csEJ8CwaVvcUawqxEUEDQrYhnTj6dR-SOEb7AIfUwsDBrxoLizcB8tUxyE-ys5h73sx_9b9r2CenxSjH2sT5JhIGOVuhMoly89VIpxEACzpUoeYV-RXEaJkr8XDQQYMKnWtN1AYCKQQEcUomAbBlhsqzOn6jQ" />
                     </form>
                 </div>

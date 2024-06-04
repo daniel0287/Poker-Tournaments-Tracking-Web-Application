@@ -5,4 +5,5 @@ export interface IJWTResponse {
     email: string;
     firstName: string;
     lastName: string;
+    role: string;
 }

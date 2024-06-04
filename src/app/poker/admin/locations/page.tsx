@@ -66,13 +66,12 @@ export default function Locations() {
         <>
             <h1>Locations</h1>
             <p>
-                <a href="/poker/locations/create">Create New</a>
+                <a href="/poker/admin/locations/create">Create New</a>
             </p>
             <table className="table">
                 <thead>
                     <tr>
                         <th>Address</th>
-                        <th>Host</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -80,11 +79,10 @@ export default function Locations() {
                     {locations.map((item) => (
                         <tr key={item.id}>
                             <td>{item.address}</td>
-                            <td>{item.appUserId}</td>
                             <td>
-                                <Link href={`/poker/locations/details?page=${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/locations/edit?page=${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/locations/delete?page=${item.id}`}>Delete</Link> | 
+                                <Link href={`/poker/admin/locations/details?page=${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/admin/locations/edit?page=${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/admin/locations/delete?page=${item.id}`}>Delete</Link> | 
                             </td>
                         </tr>
                     ))}

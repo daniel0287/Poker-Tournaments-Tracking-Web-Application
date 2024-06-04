@@ -3,11 +3,11 @@
 import { useState, useEffect, useContext } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppContext } from "@/state/AppContext";
-import LocationService from "@/services/LocationService";
-import { ILocation } from "@/domain/ILocation";
+import DealerService from "@/services/DealerService";
+import { IDealer } from "@/domain/IDealer";
 
-export default function EditLocation() {
-    const [location, setLocation] = useState<ILocation | null>(null);
+export default function EditDealer() {
+    const [dealer, setDealer] = useState<IDealer | null>(null);
     const [error, setError] = useState<string | null>(null);
     const context = useContext(AppContext);
     const router = useRouter();
@@ -16,45 +16,44 @@ export default function EditLocation() {
 
     useEffect(() => {
         if (id) {
-            const loadLocation = async () => {
+            const loadDealer = async () => {
                 const storedJwt = localStorage.getItem('jwt');
                 if (storedJwt) {
                     try {
-                        const response = await LocationService.getById(storedJwt, id);
+                        const response = await DealerService.getById(storedJwt, id);
                         if (response.data) {
-                            setLocation(response.data);
+                            setDealer(response.data);
                         } else {
-                            setError("Failed to load location.");
+                            setError("Failed to load dealer.");
                         }
                     } catch (err) {
-                        console.error("Error fetching location data: ", err);
-                        setError("An error occurred while fetching location data.");
+                        console.error("Error fetching dealer data: ", err);
+                        setError("An error occurred while fetching dealer data.");
                     }
                 } else {
                     setError("No JWT found. Please log in.");
                 }
             };
-            loadLocation();
+            loadDealer();
         }
     }, [id]);
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (location && id) {
+        if (dealer && id) {
             const storedJwt = localStorage.getItem('jwt');
             if (storedJwt) {
                 try {
-                    const response = await LocationService.update(storedJwt, location);
-                    console.log("Response from update:", response);  // Log the response for debugging
+                    const response = await DealerService.update(storedJwt, id, dealer);
                     if (response.data) {
-                        router.push('/poker/locations');
+                        router.push('/poker/admin/dealers');
                     } else {
                         console.error("Failed update response:", response);  // Log the failed response
-                        setError(`Failed to update location: ${response.errors?.join(", ")}`);
+                        setError(`Failed to update dealer: ${response.errors?.join(", ")}`);
                     }
                 } catch (err) {
-                    console.error("Error updating location data: ", err);
-                    setError("An error occurred while updating location data.");
+                    console.error("Error updating dealer data: ", err);
+                    setError("An error occurred while updating dealer data.");
                 }
             } else {
                 setError("No JWT found. Please log in.");
@@ -64,27 +63,36 @@ export default function EditLocation() {
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
-        setLocation((prevLocation) => (prevLocation ? { ...prevLocation, [name]: value } : null));
+        setDealer((prevDealer) => (prevDealer ? { ...prevDealer, [name]: value } : null));
     };
 
     if (error) {
         return <div>{error}</div>;
     }
 
-    if (!location) {
+    if (!dealer) {
         return <div>Loading...</div>;
     }
 
     return (
         <div>
-            <h1>Edit Location</h1>
+            <h1>Edit Dealer</h1>
             <form onSubmit={handleSubmit}>
                 <div>
-                    <label>Address</label>
+                    <label>Username</label>
                     <input 
                         type="text" 
-                        name="address" 
-                        value={location.address} 
+                        name="username" 
+                        value={dealer.username} 
+                        onChange={handleChange} 
+                    />
+                </div>
+                <div>
+                    <label>Tournament ID</label>
+                    <input 
+                        type="text" 
+                        name="tournamentId" 
+                        value={dealer.tournamentId} 
                         onChange={handleChange} 
                     />
                 </div>

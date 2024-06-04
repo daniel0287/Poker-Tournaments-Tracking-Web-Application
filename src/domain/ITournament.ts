@@ -1,4 +1,5 @@
-    import { ILocation } from "./ILocation";
+    import { IDealer } from "./IDealer";
+import { ILocation } from "./ILocation";
     import { IPlacement } from "./IPlacement";
     import { ITable } from "./ITable";
     import { ITournamentType } from "./ITournamentType";
@@ -22,4 +23,5 @@
         location?: ILocation;
         userInTournaments?: IUserInTournament[];
         tables?: ITable[];
+        dealers?: IDealer[];
     }

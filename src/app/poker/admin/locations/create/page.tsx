@@ -57,7 +57,7 @@ const CreateLocationPage: React.FC = () => {
         setSuccess('Location created successfully. Redirecting to locations list...');
         setError('');
         setTimeout(() => {
-          router.push('/poker/locations');
+          router.push('/poker/admin/locations');
         }, 2000);
       } else {
         setError('User not authenticated.');

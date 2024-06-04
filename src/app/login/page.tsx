@@ -19,7 +19,7 @@ const Login: React.FC = () => {
     throw new Error('AppContext must be used within an AppState provider');
   }
 
-  const { setUserInfo } = context;
+  const { setUserInfo, setUserRole } = context;
 
   const validateAndLogin = async () => {
     if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
@@ -42,10 +42,14 @@ const Login: React.FC = () => {
           email: email,
           firstName: response.data.firstName,  // Use actual first name from response
           lastName: response.data.lastName,  // Use actual last name from response
+          role: response.data.role // Ensure role is stored in userInfo
         };
         setUserInfo(userInfo);
+        setUserRole(response.data.role); // Ensure role is set in context
         localStorage.setItem('jwt', response.data.jwt);
         localStorage.setItem('refreshToken', response.data.refreshToken);
+        localStorage.setItem('userRole', response.data.role); // Store role in local storage
+        console.log('Stored userRole:', response.data.role); // Add this log statement
         router.push("/");
       } else if (response.errors && response.errors.length > 0) {
         setValidationError(response.errors[0]);

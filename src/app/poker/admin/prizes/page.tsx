@@ -48,18 +48,6 @@ export default function Prizes() {
         }
     }, [userInfo]);
 
-    const handleDelete = async (id: string) => {
-        const storedJwt = localStorage.getItem('jwt');
-        if (storedJwt) {
-            const response = await PrizeService.delete(storedJwt, id);
-            if (!response.errors) {
-                setPrizes(prizes.filter(prize => prize.id !== id));
-            } else {
-                console.error("Failed to delete prize:", response.errors);
-                setError("Failed to delete prize.");
-            }
-        }
-    };
 
     if (isLoading) return (<h1>Loading Prizes...</h1>);
     if (error) return (<h1>{error}</h1>);
@@ -105,7 +93,7 @@ export default function Prizes() {
                                 {item.placement?.number}
                             </td>
                             <td>
-                                {item.unitId}
+                                {item.unit?.name}
                             </td>
                             <td>
                                 {item.type}
@@ -117,9 +105,9 @@ export default function Prizes() {
                                 {item.description}
                             </td>
                             <td>
-                                <Link href={`/poker/prizes/details?page=${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/prizes/edit?page=${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/prizes/delete?page=${item.id}`}>Delete</Link> | 
+                                <Link href={`/poker/admin/prizes/details?page=${item.id}`}>Details</Link> | 
+                                <Link href={`/poker/admin/prizes/edit?page=${item.id}`}>Edit</Link> | 
+                                <Link href={`/poker/admin/prizes/delete?page=${item.id}`}>Delete</Link> | 
                             </td>
                         </tr>
 

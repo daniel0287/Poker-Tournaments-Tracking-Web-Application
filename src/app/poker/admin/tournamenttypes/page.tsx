@@ -61,7 +61,7 @@ export default function TournamentTypes() {
         }
     }
 
-    if (isLoading) return (<h1>Loading Prizes...</h1>);
+    if (isLoading) return (<h1>Loading Tournament Types...</h1>);
     if (error) return (<h1>{error}</h1>);
 
     return (

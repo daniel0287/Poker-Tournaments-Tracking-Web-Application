@@ -79,7 +79,6 @@ export default function TournamentDetailsPage() {
                     </dl>
                 </div>
                 <div>
-                    <Link href={`/poker/tournaments/edit?page=${tournament.id}`}>Edit</Link> | 
                     <Link href="/poker/tournaments">Back to List</Link>
                 </div>
             </main>

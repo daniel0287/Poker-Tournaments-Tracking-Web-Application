@@ -1,4 +1,5 @@
 import { IPlacement } from "./IPlacement";
+import { IUnit } from "./IUnit";
 
 export interface IPrize {
     id: string;
@@ -10,4 +11,5 @@ export interface IPrize {
     description?: string;
 
     placement?: IPlacement;
+    unit?: IUnit;
 }
