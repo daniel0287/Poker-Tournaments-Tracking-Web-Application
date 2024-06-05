@@ -128,17 +128,59 @@ export default class TournamentService {
         }
     }
 
+    // Register user to a tournament
     static async registerUserToTournament(tournamentId: string, jwt: string): Promise<IResultObject<any>> {
         try {
-            // Manually construct the full URL
-            const fullUrl = `${TOURNAMENT_API_BASE_URL}/Tournaments/${tournamentId}/register`;
-            console.log(`Full URL: ${fullUrl}`); // Log the full URL
-
-            // Make the POST request manually
-            const response = await axios.post<any>(fullUrl, {}, {
+            const response = await axios.post<any>(`${TOURNAMENT_API_BASE_URL}/Tournaments/${tournamentId}/register`, {}, {
                 headers: {
                     "Authorization": "Bearer " + jwt,
-                    "Content-Type": "application/json" // Add this line
+                    "Content-Type": "application/json"
+                }
+            });
+
+            if (response.status < 300) {
+                return { data: response.data };
+            }
+            return { errors: [response.status.toString() + " " + response.statusText] };
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                const errorResponse = error.response?.data as any;
+                return { errors: [errorResponse?.error || "An unexpected error occurred."] };
+            } else {
+                return { errors: [error instanceof Error ? error.message : "An unknown error occurred."] };
+            }
+        }
+    }
+
+    // Check if user is registered in a tournament
+    static async isUserRegistered(tournamentId: string, userId: string, jwt: string): Promise<IResultObject<boolean>> {
+        try {
+            const response = await axios.get<boolean>(`${TOURNAMENT_API_BASE_URL}/Tournaments/${tournamentId}/is-user-registered/${userId}`, {
+                headers: {
+                    "Authorization": "Bearer " + jwt
+                }
+            });
+
+            if (response.status < 300) {
+                return { data: response.data };
+            }
+            return { errors: [response.status.toString() + " " + response.statusText] };
+        } catch (error) {
+            if (axios.isAxiosError(error)) {
+                const errorResponse = error.response?.data as any;
+                return { errors: [errorResponse?.error || "An unexpected error occurred."] };
+            } else {
+                return { errors: [error instanceof Error ? error.message : "An unknown error occurred."] };
+            }
+        }
+    }
+
+    // Unregister user from a tournament
+    static async unregisterUserFromTournament(tournamentId: string, userId: string, jwt: string): Promise<IResultObject<any>> {
+        try {
+            const response = await axios.delete<any>(`${TOURNAMENT_API_BASE_URL}/Tournaments/${tournamentId}/unregister/${userId}`, {
+                headers: {
+                    "Authorization": "Bearer " + jwt
                 }
             });
 

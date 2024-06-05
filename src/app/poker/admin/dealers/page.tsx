@@ -84,7 +84,7 @@ export default function Dealers() {
             <h1>Dealers</h1>
 
             <p>
-                <Link href="/poker/dealers/create">Create New</Link>
+                <Link href="/poker/admin/dealers/create">Create New</Link>
             </p>
             <table className="table">
                 <thead>

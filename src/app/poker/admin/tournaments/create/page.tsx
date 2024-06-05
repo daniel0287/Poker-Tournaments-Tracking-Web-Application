@@ -128,6 +128,7 @@ const CreateTournamentPage: React.FC = () => {
                 maxPlayers: Number(maxPlayers),
                 tournamentTypeId: tournamentTypeId || undefined,
                 locationId: locationId || undefined,
+                registeredPlayers: 0,
             };
 
             console.log('Submitting tournament data:', tournamentData);

@@ -69,7 +69,7 @@ export default function Tournaments() {
             <h1>Tournaments</h1>
 
             <p>
-                <a href="/poker/tournaments/create">Create New</a>
+                <a href="/poker/admin/tournaments/create">Create New</a>
             </p>
             <table className="table">
                 <thead>

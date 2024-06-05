@@ -80,7 +80,7 @@ export default function UserInTournaments() {
                 <tbody>
                     {userInTournaments.map( (item) =>
                         <tr key={item.id}>
-                            <td>{item.tournament?.title}</td>
+                            <td>{item.tournamentId}</td>
                             <td>{item.appUserId}</td>
                             <td>
                                 <Link href={`/poker/userintournaments/details?page=${item.id}`}>Details</Link> | 

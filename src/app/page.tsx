@@ -12,6 +12,7 @@ export default function MainPage() {
     const [filteredTournaments, setFilteredTournaments] = useState<ITournament[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [filter, setFilter] = useState({ title: '', location: '' });
+    const [registeredTournaments, setRegisteredTournaments] = useState<string[]>([]);
     const context = useContext(AppContext);
 
     if (!context) {
@@ -28,6 +29,7 @@ export default function MainPage() {
                 if (response.data) {
                     setTournaments(response.data);
                     setFilteredTournaments(response.data);
+                    checkRegistrations(response.data);
                 } else {
                     console.error("Failed to load tournaments:", response.errors);
                     setError("Failed to load tournaments.");
@@ -40,6 +42,24 @@ export default function MainPage() {
             setError("An unexpected error occurred while loading tournaments.");
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const checkRegistrations = async (tournaments: ITournament[]) => {
+        try {
+            const storedJwt = localStorage.getItem('jwt');
+            if (storedJwt && userInfo) {
+                const registrations: string[] = [];
+                for (const tournament of tournaments)                {
+                    const response = await TournamentService.isUserRegistered(tournament.id, userInfo.id, storedJwt);
+                    if (response.data) {
+                        registrations.push(tournament.id);
+                    }
+                }
+                setRegisteredTournaments(registrations);
+            }
+        } catch (error) {
+            console.error("Failed to check registrations:", error);
         }
     };
 
@@ -77,6 +97,28 @@ export default function MainPage() {
         } catch (error) {
             console.error("Error registering for tournament:", error);
             setError("An error occurred while registering for the tournament.");
+        }
+    };
+
+    const handleUnregister = async (tournamentId: string) => {
+        try {
+            const storedJwt = localStorage.getItem('jwt');
+            console.log(`Stored JWT: ${storedJwt}`);
+            if (storedJwt && userInfo) {
+                const response = await TournamentService.unregisterUserFromTournament(tournamentId, userInfo.id, storedJwt);
+                console.log('Unregister response:', response);
+                if (response.data) {
+                    alert('Successfully unregistered from the tournament!');
+                    loadData(); // Reload data to update registered players count
+                } else {
+                    setError((response.errors ?? []).join(', '));
+                }
+            } else {
+                setError("No JWT found. Please log in.");
+            }
+        } catch (error) {
+            console.error("Error unregistering from tournament:", error);
+            setError("An error occurred while unregistering from the tournament.");
         }
     };
 
@@ -129,7 +171,11 @@ export default function MainPage() {
                             <td>{item.registeredPlayers}/{item.maxPlayers}</td>
                             <td>
                                 <Link href={`/poker/tournaments/details?page=${item.id}`}>Details</Link>
-                                <button onClick={() => handleRegister(item.id)}>Register</button>
+                                {registeredTournaments.includes(item.id) ? (
+                                    <button onClick={() => handleUnregister(item.id)}>Unregister</button>
+                                ) : (
+                                    <button onClick={() => handleRegister(item.id)}>Register</button>
+                                )}
                             </td>
                         </tr>
                     ))}
