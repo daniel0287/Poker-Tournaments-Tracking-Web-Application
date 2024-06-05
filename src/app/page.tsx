@@ -1,16 +1,17 @@
 "use client";
 
 import { ITournament } from "@/domain/ITournament";
-import TournamentService from "@/services/TournamentService";
+import TournamentService from "@/services/TournamentService"; // Use TournamentService
 import { AppContext } from "@/state/AppContext";
 import { useContext, useEffect, useState } from "react";
 import Link from 'next/link';
-import axios from 'axios';
 
 export default function MainPage() {
     const [isLoading, setIsLoading] = useState(true);
     const [tournaments, setTournaments] = useState<ITournament[]>([]);
+    const [filteredTournaments, setFilteredTournaments] = useState<ITournament[]>([]);
     const [error, setError] = useState<string | null>(null);
+    const [filter, setFilter] = useState({ title: '', location: '' });
     const context = useContext(AppContext);
 
     if (!context) {
@@ -26,6 +27,7 @@ export default function MainPage() {
                 const response = await TournamentService.getAll(storedJwt);
                 if (response.data) {
                     setTournaments(response.data);
+                    setFilteredTournaments(response.data);
                 } else {
                     console.error("Failed to load tournaments:", response.errors);
                     setError("Failed to load tournaments.");
@@ -47,16 +49,28 @@ export default function MainPage() {
         }
     }, [userInfo]);
 
+    useEffect(() => {
+        setFilteredTournaments(
+            tournaments.filter(tournament =>
+                (filter.title ? tournament.title.toLowerCase().includes(filter.title.toLowerCase()) : true) &&
+                (filter.location ? tournament.location?.address.toLowerCase().includes(filter.location.toLowerCase()) : true)
+            )
+        );
+    }, [filter, tournaments]);
+
     const handleRegister = async (tournamentId: string) => {
         try {
             const storedJwt = localStorage.getItem('jwt');
+            console.log(`Stored JWT: ${storedJwt}`);
             if (storedJwt) {
-                await axios.post('/api/v1.0/UserInTournaments', { tournamentId }, {
-                    headers: {
-                        Authorization: `Bearer ${storedJwt}`
-                    }
-                });
-                alert('Successfully registered for the tournament!');
+                const response = await TournamentService.registerUserToTournament(tournamentId, storedJwt);
+                console.log('Register response:', response);
+                if (response.data) {
+                    alert('Successfully registered for the tournament!');
+                    loadData(); // Reload data to update registered players count
+                } else {
+                    setError((response.errors ?? []).join(', '));
+                }
             } else {
                 setError("No JWT found. Please log in.");
             }
@@ -73,6 +87,17 @@ export default function MainPage() {
         <div className="main-page">
             <h1>Tournaments</h1>
 
+            <div>
+                <label>
+                    Title:
+                    <input type="text" value={filter.title} onChange={e => setFilter({ ...filter, title: e.target.value })} />
+                </label>
+                <label>
+                    Location:
+                    <input type="text" value={filter.location} onChange={e => setFilter({ ...filter, location: e.target.value })} />
+                </label>
+            </div>
+
             <table className="table">
                 <thead>
                     <tr>
@@ -85,12 +110,12 @@ export default function MainPage() {
                         <th>StartTime</th>
                         <th>EndTime</th>
                         <th>BuyIn</th>
-                        <th>MaxPlayers</th>
+                        <th>Players</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {tournaments.map((item) => (
+                    {filteredTournaments.map((item) => (
                         <tr key={item.id}>
                             <td>{item.title}</td>
                             <td>{item.tournamentType?.name}</td>
@@ -101,7 +126,7 @@ export default function MainPage() {
                             <td>{item.startTime}</td>
                             <td>{item.endTime}</td>
                             <td>{item.buyIn}</td>
-                            <td>{item.maxPlayers}</td>
+                            <td>{item.registeredPlayers}/{item.maxPlayers}</td>
                             <td>
                                 <Link href={`/poker/tournaments/details?page=${item.id}`}>Details</Link>
                                 <button onClick={() => handleRegister(item.id)}>Register</button>

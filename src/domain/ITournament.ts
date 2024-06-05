@@ -18,6 +18,7 @@ import { ILocation } from "./ILocation";
         endTime: string;
         buyIn: number;
         maxPlayers: number;
+        registeredPlayers: number;
         tournamentType?: ITournamentType;
         placements?: IPlacement[];
         location?: ILocation;
