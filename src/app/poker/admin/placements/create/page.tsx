@@ -1,144 +1,148 @@
 "use client";
 
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid';
-import { AppContext } from '@/state/AppContext';
-import { IPlacement } from '@/domain/IPlacement';
 import PlacementService from '@/services/PlacementService';
-import TournamentService from '@/services/TournamentService'; // Import the TournamentService
+import TournamentService from '@/services/TournamentService';
 import { ITournament } from '@/domain/ITournament';
+import { ICreatePlacementDto } from '@/domain/dto/ICreatePlacementDto';
+import Link from 'next/link';
 
-const CreatePlacementPage: React.FC = () => {
-  const [tournamentId, setTournamentId] = useState('');
-  const [number, setNumber] = useState<number | ''>('');
-  const [tournaments, setTournaments] = useState<ITournament[]>([]); // State for storing tournaments
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false);
-  const router = useRouter();
-  const context = useContext(AppContext);
+export default function CreatePlacement() {
+    const router = useRouter();
+    const [error, setError] = useState<string | null>(null);
+    const [tournaments, setTournaments] = useState<ITournament[]>([]);
+    const [formData, setFormData] = useState<ICreatePlacementDto>({
+        tournamentId: '',
+        number: 1,
+        percentageOfPrizePool: 0
+    });
 
-  if (!context) {
-    throw new Error('AppContext must be used within an AppState provider');
-  }
+    useEffect(() => {
+        const loadTournaments = async () => {
+            const jwt = localStorage.getItem('jwt');
+            if (!jwt) return;
 
-  const { userInfo } = context;
+            try {
+                const response = await TournamentService.getAll(jwt);
+                if (response.data) {
+                    setTournaments(response.data);
+                }
+            } catch (error) {
+                console.error('Error loading tournaments:', error);
+                setError('Failed to load tournaments');
+            }
+        };
 
-  useEffect(() => {
-    const fetchTournaments = async () => {
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const result = await TournamentService.getAll(storedJwt);
-        if (result.data) {
-          setTournaments(result.data);
-        } else {
-          console.error("Failed to load tournaments:", result.errors);
+        loadTournaments();
+    }, []);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
+
+        try {
+            const placementDto: ICreatePlacementDto = {
+                tournamentId: formData.tournamentId,
+                number: Number(formData.number),
+                percentageOfPrizePool: Number(formData.percentageOfPrizePool)
+            };
+
+            const response = await PlacementService.create(jwt, placementDto);
+            if (response.data) {
+                router.push('/poker/admin/placements');
+            } else {
+                setError('Failed to create placement');
+            }
+        } catch (error) {
+            console.error('Error creating placement:', error);
+            setError('An error occurred while creating the placement');
         }
-      }
     };
 
-    fetchTournaments();
-  }, []);
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
 
-  const validateForm = () => {
-    if (tournamentId.trim() === '') {
-      setError('Tournament is required.');
-      return false;
-    }
-    if (number === '') {
-      setError('Number is required.');
-      return false;
-    }
-    setError('');
-    return true;
-  };
+    return (
+        <div className="container">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1>Create Prize Placement</h1>
+                <Link href="/poker/admin/placements" className="btn btn-secondary">
+                    Back to List
+                </Link>
+            </div>
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateForm()) return;
+            {error && <div className="alert alert-danger">{error}</div>}
 
-    if (!userInfo) {
-      setError('User not authenticated.');
-      return;
-    }
+            <div className="card">
+                <div className="card-body">
+                    <form onSubmit={handleSubmit}>
+                        <div className="mb-3">
+                            <label className="form-label">Tournament</label>
+                            <select
+                                className="form-select"
+                                name="tournamentId"
+                                value={formData.tournamentId}
+                                onChange={handleChange}
+                                required
+                            >
+                                <option value="">Select tournament...</option>
+                                {tournaments.map(tournament => (
+                                    <option key={tournament.id} value={tournament.id}>
+                                        {tournament.title}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
 
-    setLoading(true);
+                        <div className="mb-3">
+                            <label className="form-label">Position</label>
+                            <input
+                                type="number"
+                                className="form-control"
+                                name="number"
+                                value={formData.number}
+                                onChange={handleChange}
+                                required
+                                min={1}
+                            />
+                        </div>
 
-    try {
-      const placementData: IPlacement = {
-        id: uuidv4(),
-        tournamentId,
-        number: Number(number)
-      };
+                        <div className="mb-3">
+                            <label className="form-label">Prize Pool Percentage</label>
+                            <div className="input-group">
+                                <input
+                                    type="number"
+                                    className="form-control"
+                                    name="percentageOfPrizePool"
+                                    value={formData.percentageOfPrizePool}
+                                    onChange={handleChange}
+                                    required
+                                    min={0}
+                                    max={100}
+                                    step={0.1}
+                                />
+                                <span className="input-group-text">%</span>
+                            </div>
+                        </div>
 
-      console.log('Submitting placement data:', placementData);
-
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const result = await PlacementService.create(storedJwt, placementData);
-
-        if (result.errors) {
-          setError(result.errors.join(', '));
-        } else {
-          setSuccess('Placement created successfully. Redirecting to placements list...');
-          setError('');
-          setTimeout(() => {
-            router.push('/poker/placements');
-          }, 2000);
-        }
-      } else {
-        setError('User not authenticated.');
-      }
-    } catch (error: any) {
-      console.error('Error creating placement:', error);
-      setError(`Failed to create placement: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="container mt-5">
-      <h2>Create Placement</h2>
-      <form onSubmit={handleSubmit}>
-        <div className="form-group mb-3">
-          <label htmlFor="tournamentId">Tournament</label>
-          <select
-            id="tournamentId"
-            className="form-control"
-            value={tournamentId}
-            onChange={(e) => setTournamentId(e.target.value)}
-            disabled={loading}
-          >
-            <option value="">Select tournament</option>
-            {tournaments.map((tournament) => (
-              <option key={tournament.id} value={tournament.id}>
-                {tournament.title}
-              </option>
-            ))}
-          </select>
+                        <div className="d-flex gap-2">
+                            <button type="submit" className="btn btn-primary">
+                                Create Placement
+                            </button>
+                            <Link href="/poker/admin/placements" className="btn btn-secondary">
+                                Cancel
+                            </Link>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
-        <div className="form-group mb-3">
-          <label htmlFor="number">Number</label>
-          <input
-            type="number"
-            id="number"
-            className="form-control"
-            value={number}
-            onChange={(e) => setNumber(e.target.value ? Number(e.target.value) : '')}
-            placeholder="Enter placement number"
-            disabled={loading}
-          />
-        </div>
-        <button type="submit" className="btn btn-primary" disabled={loading}>
-          {loading ? 'Creating...' : 'Create'}
-        </button>
-        {error && <p className="text-danger mt-3">{error}</p>}
-        {success && <p className="text-success mt-3">{success}</p>}
-      </form>
-    </div>
-  );
-};
-
-export default CreatePlacementPage;
+    );
+}

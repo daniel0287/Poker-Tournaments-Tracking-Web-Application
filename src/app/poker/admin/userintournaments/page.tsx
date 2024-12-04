@@ -1,96 +1,198 @@
-"use client"
+"use client";
 
 import { IUserInTournament } from "@/domain/IUserInTournament";
+import { useState, useEffect } from "react";
 import UserInTournamentService from "@/services/UserInTournamentService";
-import { AppContext } from "@/state/AppContext";
-import { useContext, useEffect, useState } from "react";
 import Link from 'next/link';
 
-export default function UserInTournaments() {
-    const [isLoading, setIsLoading] = useState(true);
-    const [userInTournaments, setUserInTournaments] = useState<IUserInTournament[]>([]);
+export default function AdminUserInTournaments() {
+    const [registrations, setRegistrations] = useState<IUserInTournament[]>([]);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const context = useContext(AppContext);
-
-    if (!context) {
-        throw new Error('AppContext must be used within an AppState provider');
-    }
-
-    const { userInfo } = context;
-
-    const loadData = async () => {
-        try {
-            const storedJwt = localStorage.getItem('jwt');
-            if (storedJwt) {
-                const response = await UserInTournamentService.getAll(storedJwt);
-                if (response.data) {
-                    setUserInTournaments(response.data);
-                } else {
-                    console.error("Failed to load users in tournaments:", response.errors);
-                    setError("Failed to load users in tournaments.");
-                }
-            } else {
-                setError("No JWT found. Please log in.");
-            }
-        } catch (error) {
-            console.error("Failed to load users in tournaments:", error);
-            setError("An unexpected error occurred while loading users in tournaments.");
-        } finally {
-            setIsLoading(false);
-        }
-    };
+    const [filters, setFilters] = useState({
+        tournament: '',
+        player: '',
+        status: 'all'
+    });
 
     useEffect(() => {
-        if (userInfo) {
-            loadData();
-        }
-    }, [userInfo]);
+        loadRegistrations();
+    }, []);
 
-    const handleDelete = async (id: string) => {
-        const storedJwt = localStorage.getItem('jwt');
-        if (storedJwt) {
-            const response = await UserInTournamentService.delete(storedJwt, id);
-            if (!response.errors) {
-                setUserInTournaments(userInTournaments.filter(userInTournament => userInTournament.id !== id));
+    const loadRegistrations = async () => {
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
+
+        try {
+            const response = await UserInTournamentService.getAll(jwt);
+            if (response.data) {
+                setRegistrations(response.data);
             } else {
-                console.error("Failed to delete user in tournament:", response.errors);
-                setError("Failed to delete user in tournament.");
+                setError('Failed to load registrations');
             }
+        } catch (error) {
+            console.error('Error:', error);
+            setError('Failed to load registrations');
+        } finally {
+            setLoading(false);
         }
     };
 
-    if (isLoading) return (<h1>Loading Users in Tournaments...</h1>);
-    if (error) return (<h1>{error}</h1>);
+    const handleStatusChange = async (registration: IUserInTournament, isActive: boolean) => {
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
+    
+        try {
+            const updatedRegistration = {
+                ...registration,
+                isActive,
+                eliminatedAt: isActive ? undefined : new Date()
+            };
+    
+            const response = await UserInTournamentService.update(jwt, registration.id, updatedRegistration);
+            if (response.data) {
+                await loadRegistrations();
+            }
+        } catch (error) {
+            console.error('Error updating status:', error);
+            setError('Failed to update player status');
+        }
+    };
+
+    const filteredRegistrations = registrations.filter(reg => {
+        const matchesTournament = filters.tournament 
+            ? reg.tournament?.title.toLowerCase().includes(filters.tournament.toLowerCase())
+            : true;
+        const matchesPlayer = filters.player
+            ? `${reg.appUser?.firstName} ${reg.appUser?.lastName}`.toLowerCase().includes(filters.player.toLowerCase())
+            : true;
+        const matchesStatus = filters.status === 'all'
+            ? true
+            : filters.status === 'active' ? reg.isActive : !reg.isActive;
+        
+        return matchesTournament && matchesPlayer && matchesStatus;
+    });
+
+    if (loading) return (
+        <div className="d-flex justify-content-center p-5">
+            <div className="spinner-border" role="status">
+                <span className="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    );
 
     return (
-        <>
-            <h1>Users in Tournaments</h1>
+        <div className="container">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1>Tournament Players</h1>
+            </div>
 
-            <p>
-                <a href="/poker/userintournaments/create">Create New</a>
-            </p>
-            <table className="table">
-                <thead>
-                    <tr>
-                        <th>Tournament</th>
-                        <th>User</th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {userInTournaments.map( (item) =>
-                        <tr key={item.id}>
-                            <td>{item.tournamentId}</td>
-                            <td>{item.appUserId}</td>
-                            <td>
-                                <Link href={`/poker/userintournaments/details?page=${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/userintournaments/edit?page=${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/userintournaments/delete?page=${item.id}`}>Delete</Link> | 
-                            </td>
-                        </tr>
-                    )}
-                </tbody>
-            </table>
-        </>
+            {error && <div className="alert alert-danger">{error}</div>}
+
+            {/* Filters */}
+            <div className="card mb-4">
+                <div className="card-body">
+                    <div className="row g-3">
+                        <div className="col-md-4">
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Search tournaments..."
+                                value={filters.tournament}
+                                onChange={e => setFilters(prev => ({ ...prev, tournament: e.target.value }))}
+                            />
+                        </div>
+                        <div className="col-md-4">
+                            <input
+                                type="text"
+                                className="form-control"
+                                placeholder="Search players..."
+                                value={filters.player}
+                                onChange={e => setFilters(prev => ({ ...prev, player: e.target.value }))}
+                            />
+                        </div>
+                        <div className="col-md-4">
+                            <select
+                                className="form-select"
+                                value={filters.status}
+                                onChange={e => setFilters(prev => ({ ...prev, status: e.target.value }))}
+                            >
+                                <option value="all">All Statuses</option>
+                                <option value="active">Active</option>
+                                <option value="eliminated">Eliminated</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="card">
+                <div className="table-responsive">
+                    <table className="table table-striped table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Tournament</th>
+                                <th>Player</th>
+                                <th>Table</th>
+                                <th>Position</th>
+                                <th>Chips</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {filteredRegistrations.map(registration => (
+                                <tr key={registration.id}>
+                                    <td>{registration.tournament?.title}</td>
+                                    <td>
+                                        {registration.appUser?.firstName} {registration.appUser?.lastName}
+                                    </td>
+                                    <td>{registration.table?.number || '-'}</td>
+                                    <td>{registration.finalPosition || registration.tablePosition || '-'}</td>
+                                    <td>{registration.chipCount?.toLocaleString() || '-'}</td>
+                                    <td>
+                                        <span className={`badge bg-${registration.isActive ? 'success' : 'danger'}`}>
+                                            {registration.isActive ? 'Active' : 'Eliminated'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div className="btn-group">
+                                            <Link 
+                                                href={`/poker/admin/userintournaments/edit/${registration.id}`}
+                                                className="btn btn-sm btn-outline-primary"
+                                            >
+                                                Edit
+                                            </Link>
+                                            {registration.isActive ? (
+                                                <button 
+                                                    className="btn btn-sm btn-outline-danger"
+                                                    onClick={() => handleStatusChange(registration, false)}
+                                                >
+                                                    Eliminate
+                                                </button>
+                                            ) : (
+                                                <button 
+                                                    className="btn btn-sm btn-outline-success"
+                                                    onClick={() => handleStatusChange(registration, true)}
+                                                >
+                                                    Reactivate
+                                                </button>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            {filteredRegistrations.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="text-center">
+                                        No registrations found
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     );
 }

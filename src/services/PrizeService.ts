@@ -1,6 +1,7 @@
 import axios from "axios";
 import { IResultObject } from "./IResultObject";
 import { IPrize } from "@/domain/IPrize";
+import { ICreatePrizeDto } from "@/domain/dto/ICreatePrizeDto";
 
 export default class PrizeService {
     private constructor() {}
@@ -53,7 +54,7 @@ export default class PrizeService {
         }
     }
 
-    static async create(jwt: string, prize: IPrize): Promise<IResultObject<IPrize>> {
+    static async create(jwt: string, prize: ICreatePrizeDto): Promise<IResultObject<IPrize>> {
         try {
             const response = await PrizeService.httpClient.post<IPrize>("", prize, {
                 headers: {
@@ -84,7 +85,7 @@ export default class PrizeService {
                     "Content-Type": "application/json"
                 }
             });
-            console.log("Update response:", response);  // Log the response for debugging
+            console.log("Update response:", response);
             if (response.status === 204) {
                 return {
                     data: prize

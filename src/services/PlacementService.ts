@@ -1,6 +1,7 @@
 import axios from "axios";
 import { IResultObject } from "./IResultObject";
 import { IPlacement } from "@/domain/IPlacement";
+import { ICreatePlacementDto } from "@/domain/dto/ICreatePlacementDto";
 
 export default class PlacementService {
     private constructor() {}
@@ -53,7 +54,7 @@ export default class PlacementService {
         }
     }
 
-    static async create(jwt: string, placement: IPlacement): Promise<IResultObject<IPlacement>> {
+    static async create(jwt: string, placement: ICreatePlacementDto): Promise<IResultObject<IPlacement>> {
         try {
             const response = await PlacementService.httpClient.post<IPlacement>("", placement, {
                 headers: {
@@ -62,9 +63,7 @@ export default class PlacementService {
                 }
             });
             if (response.status < 300) {
-                return {
-                    data: response.data
-                };
+                return { data: response.data };
             }
             return {
                 errors: [response.status.toString() + " " + response.statusText]
@@ -84,7 +83,7 @@ export default class PlacementService {
                     "Content-Type": "application/json"
                 }
             });
-            console.log("Update response:", response);  // Log the response for debugging
+            console.log("Update response:", response);
             if (response.status === 204) {
                 return {
                     data: placement

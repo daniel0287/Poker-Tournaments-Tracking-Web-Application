@@ -1,99 +1,132 @@
 "use client";
 
-import React, { useState, useContext } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid';
-import { AppContext } from '@/state/AppContext';
-import { ILocation } from '@/domain/ILocation';
 import LocationService from '@/services/LocationService';
+import { ICreateLocationDto } from '@/domain/dto/ICreateLocationDto';
+import Link from 'next/link';
 
-const CreateLocationPage: React.FC = () => {
-  const [address, setAddress] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false); // Add loading state
-  const router = useRouter();
-  const context = useContext(AppContext);
+export default function CreateLocation() {
+    const router = useRouter();
+    const [error, setError] = useState<string | null>(null);
+    const [formData, setFormData] = useState<ICreateLocationDto>({
+        venueName: '',
+        address: '',
+        phoneNumber: '',
+        maxTables: 1
+    });
 
-  if (!context) {
-    throw new Error('AppContext must be used within an AppState provider');
-  }
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
 
-  const { userInfo } = context;
+        try {
+            const locationDto: ICreateLocationDto = {
+                ...formData,
+                maxTables: Number(formData.maxTables)
+            };
 
-  const validateForm = () => {
-    if (address.trim() === '') {
-      setError('Address is required.');
-      return false;
-    }
-    setError('');
-    return true;
-  };
+            const response = await LocationService.create(jwt, locationDto);
+            if (response.data) {
+                router.push('/poker/admin/locations');
+            } else {
+                setError('Failed to create location');
+            }
+        } catch (error) {
+            console.error('Error creating location:', error);
+            setError('An error occurred while creating the location');
+        }
+    };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateForm()) return;
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
 
-    if (!userInfo) {
-      setError('User not authenticated.');
-      return;
-    }
+    return (
+        <div className="container">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1>Create Location</h1>
+                <Link href="/poker/admin/locations" className="btn btn-secondary">
+                    Back to List
+                </Link>
+            </div>
 
-    setLoading(true); // Set loading state to true
+            {error && <div className="alert alert-danger">{error}</div>}
 
-    try {
-      const locationData: ILocation = {
-        id: uuidv4(), // Generate a valid GUID for the id
-        address, // Ensure the address is included
-        appUserId: userInfo.id // Ensure userInfo contains the user ID
-      };
+            <div className="card">
+                <div className="card-body">
+                    <form onSubmit={handleSubmit}>
+                        <div className="mb-3">
+                            <label className="form-label">Venue Name</label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                name="venueName"
+                                value={formData.venueName}
+                                onChange={handleChange}
+                                required
+                                minLength={2}
+                                maxLength={100}
+                            />
+                        </div>
 
-      console.log('Submitting location data:', locationData);
+                        <div className="mb-3">
+                            <label className="form-label">Address</label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                name="address"
+                                value={formData.address}
+                                onChange={handleChange}
+                                required
+                                maxLength={200}
+                            />
+                        </div>
 
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const result = await LocationService.create(storedJwt, locationData);
+                        <div className="mb-3">
+                            <label className="form-label">Phone Number</label>
+                            <input
+                                type="tel"
+                                className="form-control"
+                                name="phoneNumber"
+                                value={formData.phoneNumber}
+                                onChange={handleChange}
+                                required
+                                pattern="[0-9+\-\s()]+"
+                                maxLength={20}
+                            />
+                        </div>
 
-        setSuccess('Location created successfully. Redirecting to locations list...');
-        setError('');
-        setTimeout(() => {
-          router.push('/poker/admin/locations');
-        }, 2000);
-      } else {
-        setError('User not authenticated.');
-      }
-    } catch (error: any) {
-      console.error('Error creating location:', error);
-      setError(`Failed to create location: ${error.message}`);
-    } finally {
-      setLoading(false); // Set loading state to false
-    }
-  };
+                        <div className="mb-3">
+                            <label className="form-label">Maximum Tables</label>
+                            <input
+                                type="number"
+                                className="form-control"
+                                name="maxTables"
+                                value={formData.maxTables}
+                                onChange={handleChange}
+                                required
+                                min={1}
+                                max={100}
+                            />
+                        </div>
 
-  return (
-    <div className="container mt-5">
-      <h2>Create Location</h2>
-      <form onSubmit={handleSubmit}>
-        <div className="form-group mb-3">
-          <label htmlFor="address">Address</label>
-          <input
-            type="text"
-            id="address"
-            className="form-control"
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="Enter location address"
-            disabled={loading} // Disable input while loading
-          />
+                        <div className="d-flex gap-2">
+                            <button type="submit" className="btn btn-primary">
+                                Create Location
+                            </button>
+                            <Link href="/poker/admin/locations" className="btn btn-secondary">
+                                Cancel
+                            </Link>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
-        <button type="submit" className="btn btn-primary" disabled={loading}>
-          {loading ? 'Creating...' : 'Create'}
-        </button>
-        {error && <p className="text-danger mt-3">{error}</p>}
-        {success && <p className="text-success mt-3">{success}</p>}
-      </form>
-    </div>
-  );
-};
-
-export default CreateLocationPage;
+    );
+}

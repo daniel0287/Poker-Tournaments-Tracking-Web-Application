@@ -1,248 +1,175 @@
 "use client";
 
-import React, { useState, useContext, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid';
-import { AppContext } from '@/state/AppContext';
-import { IPrize } from '@/domain/IPrize';
 import PrizeService from '@/services/PrizeService';
 import PlacementService from '@/services/PlacementService';
-import UnitService from '@/services/UnitService'; // Assuming this service exists
-import { IUnit } from '@/domain/IUnit'; // Assuming this interface exists
+import { ICreatePrizeDto } from '@/domain/dto/ICreatePrizeDto';
 import { IPlacement } from '@/domain/IPlacement';
+import Link from 'next/link';
 
-const CreatePrizePage: React.FC = () => {
-  const [placementId, setPlacementId] = useState('');
-  const [unitId, setUnitId] = useState('');
-  const [type, setType] = useState('');
-  const [amount, setAmount] = useState<number | ''>('');
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [placements, setPlacements] = useState<IPlacement[]>([]);
-  const [units, setUnits] = useState<IUnit[]>([]); // State for units
-  const router = useRouter();
-  const context = useContext(AppContext);
+export default function CreatePrize() {
+    const router = useRouter();
+    const [error, setError] = useState<string | null>(null);
+    const [placements, setPlacements] = useState<IPlacement[]>([]);
+    const [formData, setFormData] = useState<ICreatePrizeDto>({
+        placementId: '',
+        type: 'Cash',
+        amount: 0,
+        name: '',
+        description: ''
+    });
 
-  if (!context) {
-    throw new Error('AppContext must be used within an AppState provider');
-  }
+    useEffect(() => {
+        const loadPlacements = async () => {
+            const jwt = localStorage.getItem('jwt');
+            if (!jwt) return;
 
-  const { userInfo } = context;
+            try {
+                const response = await PlacementService.getAll(jwt);
+                if (response.data) {
+                    setPlacements(response.data);
+                }
+            } catch (error) {
+                console.error('Error loading placements:', error);
+                setError('Failed to load placements');
+            }
+        };
 
-  const validateForm = () => {
-    if (placementId.trim() === '') {
-      setError('Placement is required.');
-      return false;
-    }
-    if (type.trim() === '') {
-      setError('Type is required.');
-      return false;
-    }
-    if (amount === '') {
-      setError('Amount is required.');
-      return false;
-    }
-    if (name.trim() === '') {
-      setError('Name is required.');
-      return false;
-    }
-    setError('');
-    return true;
-  };
+        loadPlacements();
+    }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateForm()) return;
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
 
-    if (!userInfo) {
-      setError('User not authenticated.');
-      return;
-    }
+        try {
+            const response = await PrizeService.create(jwt, {
+                ...formData,
+                amount: Number(formData.amount)
+            });
 
-    setLoading(true);
-
-    try {
-      const prizeData: IPrize = {
-        id: uuidv4(),
-        placementId,
-        unitId: unitId || undefined,
-        type,
-        amount: Number(amount),
-        name,
-        description: description || undefined,
-      };
-
-      console.log('Submitting prize data:', prizeData);
-
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const result = await PrizeService.create(storedJwt, prizeData);
-
-        if (result.errors) {
-          setError(result.errors.join(', '));
-        } else {
-          setSuccess('Prize created successfully. Redirecting to prizes list...');
-          setError('');
-          setTimeout(() => {
-            router.push('/poker/prizes');
-          }, 2000);
+            if (response.data) {
+                router.push('/poker/admin/prizes');
+            } else {
+                setError('Failed to create prize');
+            }
+        } catch (error) {
+            console.error('Error creating prize:', error);
+            setError('An error occurred while creating the prize');
         }
-      } else {
-        setError('User not authenticated.');
-      }
-    } catch (error: any) {
-      console.error('Error creating prize:', error);
-      setError(`Failed to create prize: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
 
-  const loadPlacements = async () => {
-    try {
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const response = await PlacementService.getAll(storedJwt);
-        if (response.data) {
-          setPlacements(response.data);
-          console.log('Fetched Placements:', response.data); // Debug line
-        } else {
-          console.error("Failed to load placements:", response.errors);
-          setError("Failed to load placements.");
-        }
-      } else {
-        setError("No JWT found. Please log in.");
-      }
-    } catch (error) {
-      console.error("Failed to load placements:", error);
-      setError("An unexpected error occurred while loading placements.");
-    }
-  };
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
 
-  const loadUnits = async () => { // Function to load units
-    try {
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const response = await UnitService.getAll(storedJwt);
-        if (response.data) {
-          setUnits(response.data);
-          console.log('Fetched Units:', response.data);
-        } else {
-          console.error("Failed to load units:", response.errors);
-          setError("Failed to load units.");
-        }
-      } else {
-        setError("No JWT found. Please log in.");
-      }
-    } catch (error) {
-      console.error("Failed to load units:", error);
-      setError("An unexpected error occurred while loading units.");
-    }
-  };
+    return (
+        <div className="container">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1>Create Prize</h1>
+                <Link href="/poker/admin/prizes" className="btn btn-secondary">
+                    Back to List
+                </Link>
+            </div>
 
-  useEffect(() => {
-    if (userInfo) {
-      loadPlacements();
-      loadUnits(); // Load units when userInfo is available
-    }
-  }, [userInfo]);
+            {error && <div className="alert alert-danger">{error}</div>}
 
-  return (
-    <div className="container mt-5">
-      <h2>Create Prize</h2>
-      <form onSubmit={handleSubmit}>
-        <div className="form-group mb-3">
-          <label htmlFor="placementId">Placement</label>
-          <select
-            id="placementId"
-            className="form-control"
-            value={placementId}
-            onChange={(e) => setPlacementId(e.target.value)}
-            disabled={loading}
-          >
-            <option value="">Select Placement</option>
-            {placements.map((placement) => (
-              <option key={placement.id} value={placement.id}>
-                {placement.number} - {placement.tournament?.title}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="form-group mb-3">
-          <label htmlFor="unitId">Unit</label>
-          <select
-            id="unitId"
-            className="form-control"
-            value={unitId}
-            onChange={(e) => setUnitId(e.target.value)}
-            disabled={loading}
-          >
-            <option value="">Select Unit</option>
-            {units.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unit.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="form-group mb-3">
-          <label htmlFor="type">Type</label>
-          <input
-            type="text"
-            id="type"
-            className="form-control"
-            value={type}
-            onChange={(e) => setType(e.target.value)}
-            placeholder="Enter prize type"
-            disabled={loading}
-          />
-        </div>
-        <div className="form-group mb-3">
-          <label htmlFor="amount">Amount</label>
-          <input
-            type="number"
-            id="amount"
-            className="form-control"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value ? Number(e.target.value) : '')}
-            placeholder="Enter prize amount"
-            disabled={loading}
-          />
-        </div>
-        <div className="form-group mb-3">
-          <label htmlFor="name">Name</label>
-          <input
-            type="text"
-            id="name"
-            className="form-control"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Enter prize name"
-            disabled={loading}
-          />
-        </div>
-        <div className="form-group mb-3">
-          <label htmlFor="description">Description</label>
-          <textarea
-            id="description"
-            className="form-control"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Enter prize description"
-            disabled={loading}
-          />
-        </div>
-        <button type="submit" className="btn btn-primary" disabled={loading}>
-          {loading ? 'Creating...' : 'Create'}
-        </button>
-        {error && <p className="text-danger mt-3">{error}</p>}
-        {success && <p className="text-success mt-3">{success}</p>}
-      </form>
-    </div>
-  );
-};
+            <div className="card">
+                <div className="card-body">
+                    <form onSubmit={handleSubmit}>
+                        <div className="mb-3">
+                            <label className="form-label">Placement</label>
+                            <select
+                                className="form-select"
+                                name="placementId"
+                                value={formData.placementId}
+                                onChange={handleChange}
+                                required
+                            >
+                                <option value="">Select placement...</option>
+                                {placements.map(placement => (
+                                    <option key={placement.id} value={placement.id}>
+                                        Position #{placement.number} - {placement.tournament?.title}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
 
-export default CreatePrizePage;
+                        <div className="mb-3">
+                            <label className="form-label">Prize Type</label>
+                            <select
+                                className="form-select"
+                                name="type"
+                                value={formData.type}
+                                onChange={handleChange}
+                                required
+                            >
+                                <option value="Cash">Cash</option>
+                                <option value="Trophy">Trophy</option>
+                                <option value="Ticket">Tournament Ticket</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div className="mb-3">
+                            <label className="form-label">Prize Name</label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                name="name"
+                                value={formData.name}
+                                onChange={handleChange}
+                                required
+                                maxLength={100}
+                            />
+                        </div>
+
+                        <div className="mb-3">
+                            <label className="form-label">Amount</label>
+                            <div className="input-group">
+                                <span className="input-group-text">$</span>
+                                <input
+                                    type="number"
+                                    className="form-control"
+                                    name="amount"
+                                    value={formData.amount}
+                                    onChange={handleChange}
+                                    required
+                                    min={0}
+                                    step={0.01}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="mb-3">
+                            <label className="form-label">Description</label>
+                            <textarea
+                                className="form-control"
+                                name="description"
+                                value={formData.description}
+                                onChange={handleChange}
+                                rows={3}
+                                maxLength={500}
+                            />
+                        </div>
+
+                        <div className="d-flex gap-2">
+                            <button type="submit" className="btn btn-primary">
+                                Create Prize
+                            </button>
+                            <Link href="/poker/admin/prizes" className="btn btn-secondary">
+                                Cancel
+                            </Link>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    );
+}

@@ -22,6 +22,13 @@ export default class AccountService {
                 }
             });
             console.log('Login response:', response.data); // Add this log statement
+
+            if (response.data) {
+                localStorage.setItem('jwt', response.data.jwt);
+                localStorage.setItem('userId', response.data.userId);
+                localStorage.setItem('userRole', response.data.role);
+            }
+
             return {
                 data: response.data
             };

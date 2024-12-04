@@ -1,144 +1,180 @@
 "use client";
 
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid';
-import { AppContext } from '@/state/AppContext';
-import { ITable } from '@/domain/ITable';
 import TableService from '@/services/TableService';
-import TournamentService from '@/services/TournamentService'; // Import the TournamentService
+import TournamentService from '@/services/TournamentService';
 import { ITournament } from '@/domain/ITournament';
+import Link from 'next/link';
 
-const CreateTablePage: React.FC = () => {
-  const [tournamentId, setTournamentId] = useState('');
-  const [number, setNumber] = useState<number | ''>('');
-  const [tournaments, setTournaments] = useState<ITournament[]>([]); // State for storing tournaments
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false);
-  const router = useRouter();
-  const context = useContext(AppContext);
+interface ICreateTableDto {
+   tournamentId: string;
+   number: number;
+   maxSeats: number;
+   isActive: boolean;
+   isBalancingTable: boolean;
+}
 
-  if (!context) {
-    throw new Error('AppContext must be used within an AppState provider');
-  }
+export default function CreateTable() {
+   const router = useRouter();
+   const [error, setError] = useState<string | null>(null);
+   const [tournaments, setTournaments] = useState<ITournament[]>([]);
+   const [formData, setFormData] = useState<ICreateTableDto>({
+       tournamentId: '',
+       number: 1,
+       maxSeats: 9,
+       isActive: true,
+       isBalancingTable: false
+   });
 
-  const { userInfo } = context;
+   useEffect(() => {
+       const loadTournaments = async () => {
+           const jwt = localStorage.getItem('jwt');
+           if (!jwt) return;
 
-  useEffect(() => {
-    const fetchTournaments = async () => {
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const result = await TournamentService.getAll(storedJwt);
-        if (result.data) {
-          setTournaments(result.data);
-        } else {
-          console.error("Failed to load tournaments:", result.errors);
-        }
-      }
-    };
+           try {
+               const response = await TournamentService.getAll(jwt);
+               if (response.data) {
+                   setTournaments(response.data);
+               }
+           } catch (error) {
+               console.error('Error loading tournaments:', error);
+               setError('Failed to load tournaments');
+           }
+       };
 
-    fetchTournaments();
-  }, []);
+       loadTournaments();
+   }, []);
 
-  const validateForm = () => {
-    if (tournamentId.trim() === '') {
-      setError('Tournament ID is required.');
-      return false;
-    }
-    if (number === '') {
-      setError('Number is required.');
-      return false;
-    }
-    setError('');
-    return true;
-  };
+   const handleSubmit = async (e: React.FormEvent) => {
+       e.preventDefault();
+       const jwt = localStorage.getItem('jwt');
+       if (!jwt) return;
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateForm()) return;
+       try {
+           const response = await TableService.create(jwt, formData);
 
-    if (!userInfo) {
-      setError('User not authenticated.');
-      return;
-    }
+           if (response.data) {
+               router.push('/poker/admin/tables');
+           } else {
+               setError('Failed to create table');
+           }
+       } catch (error) {
+           console.error('Error creating table:', error);
+           setError('An error occurred while creating the table');
+       }
+   };
 
-    setLoading(true);
-
-    try {
-      const tableData: ITable = {
-        id: uuidv4(),
-        tournamentId,
-        number: Number(number)
-      };
-
-      console.log('Submitting table data:', tableData);
-
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const result = await TableService.create(storedJwt, tableData);
-
-        if (result.errors) {
-          setError(result.errors.join(', '));
-        } else {
-          setSuccess('Table created successfully. Redirecting to tables list...');
-          setError('');
-          setTimeout(() => {
-            router.push('/poker/tables');
-          }, 2000);
-        }
-      } else {
-        setError('User not authenticated.');
-      }
-    } catch (error: any) {
-      console.error('Error creating table:', error);
-      setError(`Failed to create table: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="container mt-5">
-      <h2>Create Table</h2>
-      <form onSubmit={handleSubmit}>
-        <div className="form-group mb-3">
-          <label htmlFor="tournamentId">Tournament</label>
-          <select
-            id="tournamentId"
-            className="form-control"
-            value={tournamentId}
-            onChange={(e) => setTournamentId(e.target.value)}
-            disabled={loading}
-          >
-            <option value="">Select tournament</option>
-            {tournaments.map((tournament) => (
-              <option key={tournament.id} value={tournament.id}>
-                {tournament.title}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="form-group mb-3">
-          <label htmlFor="number">Number</label>
-          <input
-            type="number"
-            id="number"
-            className="form-control"
-            value={number}
-            onChange={(e) => setNumber(e.target.value ? Number(e.target.value) : '')}
-            placeholder="Enter table number"
-            disabled={loading}
-          />
-        </div>
-        <button type="submit" className="btn btn-primary" disabled={loading}>
-          {loading ? 'Creating...' : 'Create'}
-        </button>
-        {error && <p className="text-danger mt-3">{error}</p>}
-        {success && <p className="text-success mt-3">{success}</p>}
-      </form>
-    </div>
-  );
+   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const target = e.target;
+    const value = target instanceof HTMLInputElement && target.type === 'checkbox' 
+        ? target.checked 
+        : target.value;
+    
+    setFormData(prev => ({
+        ...prev,
+        [target.name]: value
+    }));
 };
 
-export default CreateTablePage;
+   return (
+       <div className="container">
+           <div className="d-flex justify-content-between align-items-center mb-4">
+               <h1>Create Table</h1>
+               <Link href="/poker/admin/tables" className="btn btn-secondary">
+                   Back to List
+               </Link>
+           </div>
+
+           {error && <div className="alert alert-danger">{error}</div>}
+
+           <div className="card">
+               <div className="card-body">
+                   <form onSubmit={handleSubmit}>
+                       <div className="mb-3">
+                           <label className="form-label">Tournament</label>
+                           <select
+                               className="form-select"
+                               name="tournamentId"
+                               value={formData.tournamentId}
+                               onChange={handleChange}
+                               required
+                           >
+                               <option value="">Select tournament...</option>
+                               {tournaments.map(tournament => (
+                                   <option key={tournament.id} value={tournament.id}>
+                                       {tournament.title}
+                                   </option>
+                               ))}
+                           </select>
+                       </div>
+
+                       <div className="mb-3">
+                           <label className="form-label">Table Number</label>
+                           <input
+                               type="number"
+                               className="form-control"
+                               name="number"
+                               value={formData.number}
+                               onChange={handleChange}
+                               required
+                               min={1}
+                           />
+                       </div>
+
+                       <div className="mb-3">
+                           <label className="form-label">Maximum Seats</label>
+                           <input
+                               type="number"
+                               className="form-control"
+                               name="maxSeats"
+                               value={formData.maxSeats}
+                               onChange={handleChange}
+                               required
+                               min={2}
+                               max={10}
+                           />
+                       </div>
+
+                       <div className="mb-3 form-check">
+                           <input
+                               type="checkbox"
+                               className="form-check-input"
+                               id="isActive"
+                               name="isActive"
+                               checked={formData.isActive}
+                               onChange={handleChange}
+                           />
+                           <label className="form-check-label" htmlFor="isActive">
+                               Table is Active
+                           </label>
+                       </div>
+
+                       <div className="mb-3 form-check">
+                           <input
+                               type="checkbox"
+                               className="form-check-input"
+                               id="isBalancingTable"
+                               name="isBalancingTable"
+                               checked={formData.isBalancingTable}
+                               onChange={handleChange}
+                           />
+                           <label className="form-check-label" htmlFor="isBalancingTable">
+                               Balancing Table
+                           </label>
+                       </div>
+
+                       <div className="d-flex gap-2">
+                           <button type="submit" className="btn btn-primary">
+                               Create Table
+                           </button>
+                           <Link href="/poker/admin/tables" className="btn btn-secondary">
+                               Cancel
+                           </Link>
+                       </div>
+                   </form>
+               </div>
+           </div>
+       </div>
+   );
+}

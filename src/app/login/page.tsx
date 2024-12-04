@@ -12,7 +12,7 @@ const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [pwd, setPwd] = useState("");
   const [validationError, setValidationError] = useState("");
-  const [loading, setLoading] = useState(false); // Add loading state
+  const [loading, setLoading] = useState(false);
   const context = useContext(AppContext);
 
   if (!context) {
@@ -31,28 +31,28 @@ const Login: React.FC = () => {
       return;
     }
 
-    setLoading(true); // Set loading state to true
+    setLoading(true);
 
     try {
       const loginData = { email, password: pwd };
       const response = await AccountService.login(loginData);
       if (response.data) {
         const userInfo: IUserInfo = {
-          id: response.data.userId,  // Use actual id from response
+          id: response.data.userId,
           email: email,
-          firstName: response.data.firstName,  // Use actual first name from response
-          lastName: response.data.lastName,  // Use actual last name from response
-          role: response.data.role // Ensure role is stored in userInfo
+          firstName: response.data.firstName,
+          lastName: response.data.lastName,
+          role: response.data.role
         };
         setUserInfo(userInfo);
-        setUserRole(response.data.role); // Ensure role is set in context
+        setUserRole(response.data.role);
         localStorage.setItem('jwt', response.data.jwt);
         localStorage.setItem('refreshToken', response.data.refreshToken);
-        localStorage.setItem('userRole', response.data.role); // Store role in local storage
-        console.log('Stored userRole:', response.data.role); // Add this log statement
+        localStorage.setItem('userRole', response.data.role);
+        console.log('Stored userRole:', response.data.role);
         router.push("/");
       } else if (response.errors && response.errors.length > 0) {
-        setValidationError(response.errors[0]);
+        setValidationError(response.  errors[0]);
       }
     } catch (err) {
       if (axios.isAxiosError(err)) {
@@ -62,7 +62,7 @@ const Login: React.FC = () => {
         setValidationError('An unexpected error occurred. Please try again.');
       }
     } finally {
-      setLoading(false); // Set loading state to false
+      setLoading(false);
     }
   };
 
@@ -81,7 +81,7 @@ const Login: React.FC = () => {
             className="form-control"
             autoComplete="email"
             placeholder="name@example.com"
-            disabled={loading} // Disable input while loading
+            disabled={loading}
           />
           <label htmlFor="email" className="form-label">Email</label>
         </div>
@@ -94,7 +94,7 @@ const Login: React.FC = () => {
             className="form-control"
             autoComplete="password"
             placeholder="password"
-            disabled={loading} // Disable input while loading
+            disabled={loading} 
           />
           <label htmlFor="password" className="form-label">Password</label>
         </div>

@@ -1,6 +1,7 @@
 import axios from "axios";
 import { IResultObject } from "./IResultObject";
 import { ILocation } from "@/domain/ILocation";
+import { ICreateLocationDto } from "@/domain/dto/ICreateLocationDto";
 
 export default class LocationService {
     private constructor() {}
@@ -41,19 +42,24 @@ export default class LocationService {
         }
     }
 
-    static async create(jwt: string, location: ILocation): Promise<IResultObject<ILocation>> {
+    static async create(jwt: string, location: ICreateLocationDto): Promise<IResultObject<ILocation>> {
         try {
             const response = await LocationService.httpClient.post<ILocation>("", location, {
                 headers: {
-                    "Authorization": "Bearer " + jwt
+                    "Authorization": "Bearer " + jwt,
+                    "Content-Type": "application/json"
                 }
             });
             if (response.status < 300) {
                 return { data: response.data };
             }
-            return { errors: [response.status.toString() + " " + response.statusText] };
+            return {
+                errors: [response.status.toString() + " " + response.statusText]
+            };
         } catch (error: any) {
-            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
+            return {
+                errors: [JSON.stringify(error)]
+            };
         }
     }
 
@@ -64,7 +70,7 @@ export default class LocationService {
                     "Authorization": "Bearer " + jwt
                 }
             });
-            console.log("Update response:", response);  // Log the response for debugging
+            console.log("Update response:", response);
             if (response.status === 204) {
                 return {
                     data: location

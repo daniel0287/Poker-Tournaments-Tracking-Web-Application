@@ -2,81 +2,113 @@
 
 import { ITable } from "@/domain/ITable";
 import TableService from "@/services/TableService";
-import { AppContext } from "@/state/AppContext";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from 'next/link';
 
-export default function Tables() {
-    const [isLoading, setIsLoading] = useState(true);
-    const [tables, setTables] = useState<ITable[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const context = useContext(AppContext);
+export default function AdminTables() {
+   const [tables, setTables] = useState<ITable[]>([]);
+   const [loading, setLoading] = useState(true);
+   const [error, setError] = useState<string | null>(null);
 
-    if (!context) {
-        throw new Error('AppContext must be used within an AppState provider');
-    }
+   useEffect(() => {
+       const loadTables = async () => {
+           const jwt = localStorage.getItem('jwt');
+           if (!jwt) return;
 
-    const { userInfo } = context;
+           try {
+               const response = await TableService.getAll(jwt);
+               if (response.data) {
+                   setTables(response.data);
+               }
+           } catch (error) {
+               console.error('Error:', error);
+               setError('Failed to load tables');
+           } finally {
+               setLoading(false);
+           }
+       };
 
-    const loadData = async () => {
-        try {
-            const storedJwt = localStorage.getItem('jwt');
-            if (storedJwt) {
-                const response = await TableService.getAll(storedJwt);
-                if (response.data) {
-                    console.log("Tables data:", response.data); // Add this log
-                    setTables(response.data);
-                } else {
-                    console.error("Failed to load tables:", response.errors);
-                    setError("Failed to load tables.");
-                }
-            } else {
-                setError("No JWT found. Please log in.");
-            }
-        } catch (error) {
-            console.error("Failed to load tables:", error);
-            setError("An unexpected error occurred while loading tables.");
-        } finally {
-            setIsLoading(false);
-        }
-    };
+       loadTables();
+   }, []);
 
-    useEffect(() => {
-        if (userInfo) {
-            loadData();
-        }
-    }, [userInfo]);
+   const handleDelete = async (id: string) => {
+       if (!confirm('Are you sure you want to delete this table?')) return;
+       
+       const jwt = localStorage.getItem('jwt');
+       if (!jwt) return;
 
-    if (isLoading) return (<h1>Loading Tables...</h1>);
-    if (error) return (<h1>{error}</h1>);
+       try {
+           await TableService.delete(jwt, id);
+           setTables(prev => prev.filter(t => t.id !== id));
+       } catch (error) {
+           console.error('Error deleting table:', error);
+           setError('Failed to delete table');
+       }
+   };
 
-    return (
-        <>
-            <h1>Tables</h1>
+   if (loading) return <div className="loading-spinner">Loading...</div>;
 
-            <p>
-                <a href="/poker/tables/create">Create New</a>
-            </p>
-            <table className="table">
-                <thead>
-                    <tr>
-                        <th>Table Number</th>
-                        <th>Tournament Name</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {tables.map(table => (
-                        <tr key={table.id}>
-                            <td>{table.number}</td>
-                            <td>{table.tournament ? table.tournament.title : 'N/A'}</td>  {/* Displaying tournament name */}
-                            <td>
-                                <Link href={`/poker/tables/edit/${table.id}`}>Edit</Link> | <Link href={`/poker/tables/details/${table.id}`}>Details</Link> | <Link href={`/poker/tables/delete/${table.id}`}>Delete</Link>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </>
-    );
+   return (
+       <div className="container">
+           <div className="d-flex justify-content-between align-items-center mb-4">
+               <h1>Tables</h1>
+               <Link href="/poker/admin/tables/create" className="btn btn-primary">
+                   Create New Table
+               </Link>
+           </div>
+
+           {error && <div className="alert alert-danger">{error}</div>}
+
+           <div className="card">
+               <div className="table-responsive">
+                   <table className="table table-striped table-hover mb-0">
+                       <thead>
+                           <tr>
+                               <th>Tournament</th>
+                               <th>Table Number</th>
+                               <th>Max Seats</th>
+                               <th>Status</th>
+                               <th>Players</th>
+                               <th>Actions</th>
+                           </tr>
+                       </thead>
+                       <tbody>
+                           {tables.map(table => (
+                               <tr key={table.id}>
+                                   <td>{table.tournament?.title}</td>
+                                   <td>#{table.number}</td>
+                                   <td>{table.maxSeats}</td>
+                                   <td>
+                                       <span className={`badge bg-${table.isActive ? 'success' : 'secondary'}`}>
+                                           {table.isActive ? 'Active' : 'Inactive'}
+                                       </span>
+                                   </td>
+                                   <td>
+                                       {table.playersAtTable?.length || 0}/{table.maxSeats}
+                                   </td>
+                                   <td>
+                                       <div className="btn-group">
+                                           <Link 
+                                               href={`/poker/admin/tables/edit/${table.id}`}
+                                               className="btn btn-sm btn-outline-primary"
+                                           >
+                                               Edit
+                                           </Link>
+                                           <button 
+                                                onClick={() => handleDelete(table.id)}
+                                                className="btn btn-sm btn-outline-danger"
+                                                disabled={(table.playersAtTable?.length ?? 0) > 0}
+                                            >
+                                                Delete
+                                            </button>
+                                       </div>
+                                   </td>
+                               </tr>
+                           ))}
+                       </tbody>
+                   </table>
+               </div>
+           </div>
+       </div>
+   );
 }

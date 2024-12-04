@@ -1,6 +1,7 @@
 import axios from "axios";
 import { IResultObject } from "./IResultObject";
 import { ITable } from "@/domain/ITable";
+import { ICreateTableDto } from "@/domain/dto/ICreateTableDto";
 
 export default class TableService {
     private constructor() {}
@@ -53,7 +54,7 @@ export default class TableService {
         }
     }
 
-    static async create(jwt: string, table: ITable): Promise<IResultObject<ITable>> {
+    static async create(jwt: string, table: ICreateTableDto): Promise<IResultObject<ITable>> {
         try {
             const response = await TableService.httpClient.post<ITable>("", table, {
                 headers: {
@@ -84,7 +85,7 @@ export default class TableService {
                     "Content-Type": "application/json"
                 }
             });
-            console.log("Update response:", response);  // Log the response for debugging
+            console.log("Update response:", response);
             if (response.status === 204) {
                 return {
                     data: table

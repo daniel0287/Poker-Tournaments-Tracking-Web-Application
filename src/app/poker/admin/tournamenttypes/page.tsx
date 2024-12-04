@@ -1,123 +1,126 @@
-"use client"
+"use client";
 
-import { ITournamentType } from "@/domain/ITournamentType";
+import { ITournamentType, BlindStructure } from "@/domain/ITournamentType";
 import TournamentTypeService from "@/services/TournamentTypeService";
-import { AppContext } from "@/state/AppContext";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from 'next/link';
 
-
-export default function TournamentTypes() {
-    const [isLoading, setIsLoading] = useState(true);
+export default function AdminTournamentTypes() {
     const [tournamentTypes, setTournamentTypes] = useState<ITournamentType[]>([]);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const context = useContext(AppContext);
 
+    useEffect(() => {
+        const loadTournamentTypes = async () => {
+            const jwt = localStorage.getItem('jwt');
+            if (!jwt) return;
 
-    if (!context) {
-        throw new Error('AppContext must be used within an AppState provider');
-    }
-
-    const { userInfo } = context;
-
-    const loadData = async () => {
-        try {
-            const storedJwt = localStorage.getItem('jwt');
-            if (storedJwt) {
-                const response = await TournamentTypeService.getAll(storedJwt);
+            try {
+                const response = await TournamentTypeService.getAll(jwt);
                 if (response.data) {
                     setTournamentTypes(response.data);
-                } else {
-                    console.error("Failed to load tables:", response.errors);
-                    setError("Failed to load tables.");
                 }
-            } else {
-                setError("No JWT found. Please log in.");
+            } catch (error) {
+                console.error('Error:', error);
+                setError('Failed to load tournament types');
+            } finally {
+                setLoading(false);
             }
+        };
+
+        loadTournamentTypes();
+    }, []);
+
+    const handleDelete = async (id: string) => {
+        if (!confirm('Are you sure you want to delete this tournament type? This will affect all tournaments using this type.')) return;
+        
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
+
+        try {
+            await TournamentTypeService.delete(jwt, id);
+            setTournamentTypes(prev => prev.filter(tt => tt.id !== id));
         } catch (error) {
-            console.error("Failed to load prizes:", error);
-            setError("An unexpected error occurred while loading prizes.");
-        } finally {
-            setIsLoading(false);
+            console.error('Error deleting tournament type:', error);
+            setError('Failed to delete tournament type');
         }
     };
 
-    useEffect(() => {
-        if (userInfo) {
-            loadData();
-        }
-    }, [userInfo]);
-
-    const handleDelete = async (id: string) => {
-        const storedJwt = localStorage.getItem('jwt');
-        if (storedJwt) {
-            const response = await TournamentTypeService.delete(storedJwt, id);
-            if (!response.errors) {
-                setTournamentTypes(tournamentTypes.filter(tournamentTypes => tournamentTypes.id !== id));
-            } else {
-                console.error("Failed to delete tournament:", response.errors)
-                setError("Failed to delete tournament type.")
-            }
-        }
-    }
-
-    if (isLoading) return (<h1>Loading Tournament Types...</h1>);
-    if (error) return (<h1>{error}</h1>);
+    if (loading) return (
+        <div className="d-flex justify-content-center p-5">
+            <div className="spinner-border" role="status">
+                <span className="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    );
 
     return (
-        <>
-            <h1>Tournament Types</h1>
+        <div className="container">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1>Tournament Types</h1>
+                <Link href="/poker/admin/tournamenttypes/create" className="btn btn-primary">
+                    Create New Tournament Type
+                </Link>
+            </div>
 
-            <p>
-                <a href="/poker/tournamenttypes/create">Create New</a>
-            </p>
-            <table className="table">
-                <thead>
-                    <tr>
-                        <th>
-                            Name
-                        </th>
-                        <th>
-                            PlayersPerTable
-                        </th>
-                        <th>
-                            LevelLength
-                        </th>
-                        <th>
-                            BBAnte
-                        </th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {tournamentTypes.map( (item) =>
-                        <tr key={item.id}>
-                            <td>
-                                {item.name}
-                            </td>
-                            <td>
-                                {item.playersPerTable}
-                            </td>
-                            <td>
-                                {item.levelLength}
-                            </td>
-                            <td>
-                                <input 
-                                    type="checkbox" 
-                                    checked={item.bbAnte} 
-                                    disabled 
-                                />
-                            </td>
-                            <td>
-                                <Link href={`/poker/tournamenttypes/details?page=${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/tournamenttypes/edit?page=${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/tournamenttypes/delete?page=${item.id}`}>Delete</Link> | 
-                            </td>
-                        </tr>
+            {error && <div className="alert alert-danger">{error}</div>}
 
-                    )}
-                </tbody>
-            </table>
-        </>
+            <div className="card">
+                <div className="table-responsive">
+                    <table className="table table-striped table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Players/Table</th>
+                                <th>Level Length</th>
+                                <th>Structure</th>
+                                <th>Starting Chips</th>
+                                <th>Break Details</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {tournamentTypes.map(type => (
+                                <tr key={type.id}>
+                                    <td>{type.name}</td>
+                                    <td>{type.playersPerTable}</td>
+                                    <td>{type.levelLength} minutes</td>
+                                    <td>{type.blindStructure}</td>
+                                    <td>{type.startingChips?.toLocaleString() || '-'}</td>
+                                    <td>
+                                        Every {type.breakEveryXLevels} levels
+                                        <br/>
+                                        ({type.breakTime} minutes)
+                                    </td>
+                                    <td>
+                                        <div className="btn-group">
+                                            <Link 
+                                                href={`/poker/admin/tournamenttypes/edit/${type.id}`}
+                                                className="btn btn-sm btn-outline-primary"
+                                            >
+                                                Edit
+                                            </Link>
+                                            <button 
+                                                onClick={() => handleDelete(type.id)}
+                                                className="btn btn-sm btn-outline-danger"
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            {tournamentTypes.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="text-center">
+                                        No tournament types found
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     );
 }

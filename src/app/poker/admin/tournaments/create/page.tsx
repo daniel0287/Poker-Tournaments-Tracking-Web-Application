@@ -1,303 +1,313 @@
-"use client"
+// src/app/poker/admin/tournaments/create/page.tsx
+"use client";
 
-import React, { useState, useEffect, useContext } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid';
-import { AppContext } from '@/state/AppContext';
-import { ITournament } from '@/domain/ITournament';
 import TournamentService from '@/services/TournamentService';
 import TournamentTypeService from '@/services/TournamentTypeService';
-import LocationService from '@/services/LocationService'; // Import the location service
+import LocationService from '@/services/LocationService';
 import { ITournamentType } from '@/domain/ITournamentType';
-import { ILocation } from '@/domain/ILocation'; // Import the location interface
+import { ILocation } from '@/domain/ILocation';
+import { TournamentStatus } from '@/domain/ITournament';
 
-const CreateTournamentPage: React.FC = () => {
-    const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
-    const [date, setDate] = useState('');
-    const [lateReg, setLateReg] = useState('');
-    const [startTime, setStartTime] = useState('');
-    const [endTime, setEndTime] = useState('');
-    const [buyIn, setBuyIn] = useState<number | ''>('');
-    const [maxPlayers, setMaxPlayers] = useState<number | ''>('');
-    const [tournamentTypeId, setTournamentTypeId] = useState('');
-    const [locationId, setLocationId] = useState('');
-    const [tournamentTypes, setTournamentTypes] = useState<ITournamentType[]>([]);
-    const [locations, setLocations] = useState<ILocation[]>([]); // Add state for locations
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState('');
-    const [loading, setLoading] = useState(false);
-    const router = useRouter();
-    const context = useContext(AppContext);
-
-    if (!context) {
-        throw new Error('AppContext must be used within an AppState provider');
+const getUserIdFromToken = (token: string): string | null => {
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        return payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
+    } catch (error) {
+        console.error('Error parsing token:', error);
+        return null;
     }
+  };
 
-    const { userInfo } = context;
+export default function CreateTournament() {
+    const router = useRouter();
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+    const [tournamentTypes, setTournamentTypes] = useState<ITournamentType[]>([]);
+    const [locations, setLocations] = useState<ILocation[]>([]);
+
+    const [formData, setFormData] = useState({
+        title: '',
+        description: '',
+        tournamentTypeId: '',
+        locationId: '',
+        date: '',
+        startTime: '',
+        endTime: '',
+        lateReg: '',
+        buyIn: 0,
+        maxPlayers: 0,
+        startingChips: 0
+    });
 
     useEffect(() => {
-        const fetchTournamentTypes = async () => {
-            const storedJwt = localStorage.getItem('jwt');
-            if (storedJwt) {
-                const result = await TournamentTypeService.getAll(storedJwt);
-                if (result.data) {
-                    setTournamentTypes(result.data);
-                } else {
-                    console.error("Failed to load tournament types:", result.errors);
-                }
+        const loadFormData = async () => {
+            const jwt = localStorage.getItem('jwt');
+            if (!jwt) {
+                router.push('/login');
+                return;
+            }
+
+            try {
+                const [typesResponse, locationsResponse] = await Promise.all([
+                    TournamentTypeService.getAll(jwt),
+                    LocationService.getAll(jwt)
+                ]);
+
+                if (typesResponse.data) setTournamentTypes(typesResponse.data);
+                if (locationsResponse.data) setLocations(locationsResponse.data);
+            } catch (error) {
+                console.error('Error loading form data:', error);
+                setError('Failed to load form data');
+            } finally {
+                setLoading(false);
             }
         };
 
-        const fetchLocations = async () => { // Fetch locations from the server
-            const storedJwt = localStorage.getItem('jwt');
-            if (storedJwt) {
-                const result = await LocationService.getAll(storedJwt);
-                if (result.data) {
-                    setLocations(result.data);
-                } else {
-                    console.error("Failed to load locations:", result.errors);
-                }
-            }
-        };
-
-        fetchTournamentTypes();
-        fetchLocations(); // Call fetch locations
-    }, []);
-
-    const validateForm = () => {
-        if (title.trim() === '') {
-            setError('Title is required.');
-            return false;
-        }
-        if (date.trim() === '') {
-            setError('Date is required.');
-            return false;
-        }
-        if (lateReg.trim() === '') {
-            setError('Late registration time is required.');
-            return false;
-        }
-        if (startTime.trim() === '') {
-            setError('Start time is required.');
-            return false;
-        }
-        if (endTime.trim() === '') {
-            setError('End time is required.');
-            return false;
-        }
-        if (buyIn === '') {
-            setError('Buy-in amount is required.');
-            return false;
-        }
-        if (maxPlayers === '') {
-            setError('Maximum players are required.');
-            return false;
-        }
-        setError('');
-        return true;
-    };
+        loadFormData();
+    }, [router]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!validateForm()) return;
-
-        if (!userInfo) {
-            setError('User not authenticated.');
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) {
+            setError('No authentication token found. Please log in again.');
             return;
         }
-
-        setLoading(true);
-
+    
+        const userId = getUserIdFromToken(jwt);
+        if (!userId) {
+            setError('Unable to get user information from token. Please log in again.');
+            return;
+        }
+    
         try {
-            // Combine date and time to form valid DateTime strings
-            const combinedLateReg = `${date}T${lateReg}:00`;
-            const combinedStartTime = `${date}T${startTime}:00`;
-            const combinedEndTime = `${date}T${endTime}:00`;
-
-            const tournamentData: ITournament = {
-                id: uuidv4(),
-                appUserId: userInfo.id,
-                title,
-                description,
-                date: `${date}T00:00:00`,
-                lateReg: combinedLateReg,
-                startTime: combinedStartTime,
-                endTime: combinedEndTime,
-                buyIn: Number(buyIn),
-                maxPlayers: Number(maxPlayers),
-                tournamentTypeId: tournamentTypeId || undefined,
-                locationId: locationId || undefined,
+            const tournamentData = {
+                id: crypto.randomUUID(),
+                appUserId: userId, // This should now be a valid GUID
                 registeredPlayers: 0,
+                prizePool: 0,
+                ...formData,
+                buyIn: Number(formData.buyIn),
+                maxPlayers: Number(formData.maxPlayers),
+                startingChips: Number(formData.startingChips),
+                status: TournamentStatus.Draft,
             };
-
-            console.log('Submitting tournament data:', tournamentData);
-
-            const storedJwt = localStorage.getItem('jwt');
-            if (storedJwt) {
-                const result = await TournamentService.create(storedJwt, tournamentData);
-
-                if (result.errors) {
-                    setError(result.errors.join(', '));
-                } else {
-                    setSuccess('Tournament created successfully. Redirecting to tournaments list...');
-                    setError('');
-                    setTimeout(() => {
-                        router.push('/poker/tournaments');
-                    }, 2000);
-                }
+    
+            console.log('Tournament data being sent:', JSON.stringify(tournamentData, null, 2));
+    
+            const response = await TournamentService.create(jwt, tournamentData);
+    
+            if (response.data) {
+                router.push('/poker/admin/tournaments');
+            } else if (response.errors) {
+                setError(response.errors.join(', '));
             } else {
-                setError('User not authenticated.');
+                setError('Failed to create tournament');
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error creating tournament:', error);
-            setError(`Failed to create tournament: ${error.message}`);
-        } finally {
-            setLoading(false);
+            setError('An error occurred while creating the tournament');
         }
     };
 
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+        const { name, value } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    if (loading) return <div>Loading...</div>;
+    if (error) return <div className="alert alert-danger">{error}</div>;
+
     return (
-        <div className="container mt-5">
-            <h2>Create Tournament</h2>
+        <div className="container">
+            <h1 className="mb-4">Create Tournament</h1>
+
             <form onSubmit={handleSubmit}>
-                <div className="form-group mb-3">
-                    <label htmlFor="title">Title</label>
-                    <input
-                        type="text"
-                        id="title"
-                        className="form-control"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder="Enter tournament title"
-                        disabled={loading}
-                    />
+                <div className="card">
+                    <div className="card-body">
+                        {/* Basic Information */}
+                        <div className="mb-4">
+                            <h3>Basic Information</h3>
+                            <div className="row">
+                                <div className="col-md-6 mb-3">
+                                    <label className="form-label">Title</label>
+                                    <input
+                                        type="text"
+                                        className="form-control"
+                                        name="title"
+                                        value={formData.title}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="col-12 mb-3">
+                                    <label className="form-label">Description</label>
+                                    <textarea
+                                        className="form-control"
+                                        name="description"
+                                        value={formData.description}
+                                        onChange={handleChange}
+                                        rows={3}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Tournament Settings */}
+                        <div className="mb-4">
+                            <h3>Tournament Settings</h3>
+                            <div className="row">
+                                <div className="col-md-6 mb-3">
+                                    <label className="form-label">Tournament Type</label>
+                                    <select
+                                        className="form-select"
+                                        name="tournamentTypeId"
+                                        value={formData.tournamentTypeId}
+                                        onChange={handleChange}
+                                        required
+                                    >
+                                        <option value="">Select type...</option>
+                                        {tournamentTypes.map(type => (
+                                            <option key={type.id} value={type.id}>
+                                                {type.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="col-md-6 mb-3">
+                                    <label className="form-label">Location</label>
+                                    <select
+                                        className="form-select"
+                                        name="locationId"
+                                        value={formData.locationId}
+                                        onChange={handleChange}
+                                        required
+                                    >
+                                        <option value="">Select location...</option>
+                                        {locations.map(location => (
+                                            <option key={location.id} value={location.id}>
+                                                {location.venueName}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Schedule */}
+                        <div className="mb-4">
+                            <h3>Schedule</h3>
+                            <div className="row">
+                                <div className="col-md-6 mb-3">
+                                    <label className="form-label">Date</label>
+                                    <input
+                                        type="date"
+                                        className="form-control"
+                                        name="date"
+                                        value={formData.date}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="col-md-6 mb-3">
+                                    <label className="form-label">Start Time</label>
+                                    <input
+                                        type="time"
+                                        className="form-control"
+                                        name="startTime"
+                                        value={formData.startTime}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="col-md-6 mb-3">
+                                    <label className="form-label">Late Registration Until</label>
+                                    <input
+                                        type="time"
+                                        className="form-control"
+                                        name="lateReg"
+                                        value={formData.lateReg}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="col-md-6 mb-3">
+                                    <label className="form-label">Expected End Time</label>
+                                    <input
+                                        type="time"
+                                        className="form-control"
+                                        name="endTime"
+                                        value={formData.endTime}
+                                        onChange={handleChange}
+                                        required
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Buy-in and Players */}
+                        <div className="mb-4">
+                            <h3>Buy-in and Players</h3>
+                            <div className="row">
+                                <div className="col-md-4 mb-3">
+                                    <label className="form-label">Buy-in Amount ($)</label>
+                                    <input
+                                        type="number"
+                                        className="form-control"
+                                        name="buyIn"
+                                        value={formData.buyIn}
+                                        onChange={handleChange}
+                                        min="0"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="col-md-4 mb-3">
+                                    <label className="form-label">Maximum Players</label>
+                                    <input
+                                        type="number"
+                                        className="form-control"
+                                        name="maxPlayers"
+                                        value={formData.maxPlayers}
+                                        onChange={handleChange}
+                                        min="2"
+                                        required
+                                    />
+                                </div>
+
+                                <div className="col-md-4 mb-3">
+                                    <label className="form-label">Starting Chips</label>
+                                    <input
+                                        type="number"
+                                        className="form-control"
+                                        name="startingChips"
+                                        value={formData.startingChips}
+                                        onChange={handleChange}
+                                        min="1"
+                                        required
+                                    />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="card-footer">
+                        <button type="submit" className="btn btn-primary">
+                            Create Tournament
+                        </button>
+                    </div>
                 </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="description">Description</label>
-                    <textarea
-                        id="description"
-                        className="form-control"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Enter tournament description"
-                        disabled={loading}
-                    />
-                </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="date">Date</label>
-                    <input
-                        type="date"
-                        id="date"
-                        className="form-control"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                        placeholder="Enter tournament date"
-                        disabled={loading}
-                    />
-                </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="lateReg">Late Registration Time</label>
-                    <input
-                        type="time"
-                        id="lateReg"
-                        className="form-control"
-                        value={lateReg}
-                        onChange={(e) => setLateReg(e.target.value)}
-                        placeholder="Enter late registration time"
-                        disabled={loading}
-                    />
-                </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="startTime">Start Time</label>
-                    <input
-                        type="time"
-                        id="startTime"
-                        className="form-control"
-                        value={startTime}
-                        onChange={(e) => setStartTime(e.target.value)}
-                        placeholder="Enter start time"
-                        disabled={loading}
-                    />
-                </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="endTime">End Time</label>
-                    <input
-                        type="time"
-                        id="endTime"
-                        className="form-control"
-                        value={endTime}
-                        onChange={(e) => setEndTime(e.target.value)}
-                        placeholder="Enter end time"
-                        disabled={loading}
-                    />
-                </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="buyIn">Buy-In Amount</label>
-                    <input
-                        type="number"
-                        id="buyIn"
-                        className="form-control"
-                        value={buyIn}
-                        onChange={(e) => setBuyIn(e.target.value ? Number(e.target.value) : '')}
-                        placeholder="Enter buy-in amount"
-                        disabled={loading}
-                    />
-                </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="maxPlayers">Maximum Players</label>
-                    <input
-                        type="number"
-                        id="maxPlayers"
-                        className="form-control"
-                        value={maxPlayers}
-                        onChange={(e) => setMaxPlayers(e.target.value ? Number(e.target.value) : '')}
-                        placeholder="Enter maximum players"
-                        disabled={loading}
-                    />
-                </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="tournamentTypeId">Tournament Type</label>
-                    <select
-                        id="tournamentTypeId"
-                        className="form-control"
-                        value={tournamentTypeId}
-                        onChange={(e) => setTournamentTypeId(e.target.value)}
-                        disabled={loading}
-                    >
-                        <option value="">Select tournament type</option>
-                        {tournamentTypes.map((type) => (
-                            <option key={type.id} value={type.id}>
-                                {type.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <div className="form-group mb-3">
-                    <label htmlFor="locationId">Location</label>
-                    <select
-                        id="locationId"
-                        className="form-control"
-                        value={locationId}
-                        onChange={(e) => setLocationId(e.target.value)}
-                        disabled={loading}
-                    >
-                        <option value="">Select location</option>
-                        {locations.map((location) => (
-                            <option key={location.id} value={location.id}>
-                                {location.address}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-                <button type="submit" className="btn btn-primary" disabled={loading}>
-                    {loading ? 'Creating...' : 'Create'}
-                </button>
-                {error && <p className="text-danger mt-3">{error}</p>}
-                {success && <p className="text-success mt-3">{success}</p>}
             </form>
         </div>
     );
-};
-
-export default CreateTournamentPage;
+}

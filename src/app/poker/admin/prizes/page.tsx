@@ -1,119 +1,120 @@
-"use client"
+"use client";
 
 import { IPrize } from "@/domain/IPrize";
 import PrizeService from "@/services/PrizeService";
-import { AppContext } from "@/state/AppContext";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from 'next/link';
 
-
-export default function Prizes() {
-    const [isLoading, setIsLoading] = useState(true);
+export default function AdminPrizes() {
     const [prizes, setPrizes] = useState<IPrize[]>([]);
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const context = useContext(AppContext);
 
+    useEffect(() => {
+        const loadPrizes = async () => {
+            const jwt = localStorage.getItem('jwt');
+            if (!jwt) return;
 
-    if (!context) {
-        throw new Error('AppContext must be used within an AppState provider');
-    }
-
-    const { userInfo } = context;
-
-    const loadData = async () => {
-        try {
-            const storedJwt = localStorage.getItem('jwt');
-            if (storedJwt) {
-                const response = await PrizeService.getAll(storedJwt);
+            try {
+                const response = await PrizeService.getAll(jwt);
                 if (response.data) {
                     setPrizes(response.data);
-                } else {
-                    console.error("Failed to load prizes:", response.errors);
-                    setError("Failed to load prizes.");
                 }
-            } else {
-                setError("No JWT found. Please log in.");
+            } catch (error) {
+                console.error('Error:', error);
+                setError('Failed to load prizes');
+            } finally {
+                setLoading(false);
             }
+        };
+
+        loadPrizes();
+    }, []);
+
+    const handleDelete = async (id: string) => {
+        if (!confirm('Are you sure you want to delete this prize?')) return;
+        
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
+
+        try {
+            await PrizeService.delete(jwt, id);
+            setPrizes(prev => prev.filter(p => p.id !== id));
         } catch (error) {
-            console.error("Failed to load prizes:", error);
-            setError("An unexpected error occurred while loading prizes.");
-        } finally {
-            setIsLoading(false);
+            console.error('Error deleting prize:', error);
+            setError('Failed to delete prize');
         }
     };
 
-    useEffect(() => {
-        if (userInfo) {
-            loadData();
-        }
-    }, [userInfo]);
-
-
-    if (isLoading) return (<h1>Loading Prizes...</h1>);
-    if (error) return (<h1>{error}</h1>);
+    if (loading) return (
+        <div className="d-flex justify-content-center p-5">
+            <div className="spinner-border" role="status">
+                <span className="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    );
 
     return (
-        <>
-            <h1>Prizes</h1>
+        <div className="container">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1>Prizes</h1>
+                <Link href="/poker/admin/prizes/create" className="btn btn-primary">
+                    Create New Prize
+                </Link>
+            </div>
 
-            <p>
-                <a href="/poker/prizes/create">Create New</a>
-            </p>
-            <table className="table">
-                <thead>
-                    <tr>
-                        <th>
-                            Name
-                        </th>
-                        <th>
-                            Placement
-                        </th>
-                        <th>
-                            Unit
-                        </th>
-                        <th>
-                            Type
-                        </th>
-                        <th>
-                            Amount
-                        </th>
-                        <th>
-                            Description
-                        </th>
-                        <th></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {prizes.map( (item) =>
-                        <tr key={item.id}>
-                            <td>
-                                {item.name}
-                            </td>
-                            <td>
-                                {item.placement?.number}
-                            </td>
-                            <td>
-                                {item.unit?.name}
-                            </td>
-                            <td>
-                                {item.type}
-                            </td>
-                            <td>
-                                {item.amount}
-                            </td>
-                            <td>
-                                {item.description}
-                            </td>
-                            <td>
-                                <Link href={`/poker/admin/prizes/details?page=${item.id}`}>Details</Link> | 
-                                <Link href={`/poker/admin/prizes/edit?page=${item.id}`}>Edit</Link> | 
-                                <Link href={`/poker/admin/prizes/delete?page=${item.id}`}>Delete</Link> | 
-                            </td>
-                        </tr>
+            {error && <div className="alert alert-danger">{error}</div>}
 
-                    )}
-                </tbody>
-            </table>
-        </>
+            <div className="card">
+                <div className="table-responsive">
+                    <table className="table table-striped table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Placement</th>
+                                <th>Description</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {prizes.map(prize => (
+                                <tr key={prize.id}>
+                                    <td>{prize.name}</td>
+                                    <td>{prize.type}</td>
+                                    <td>${prize.amount.toLocaleString()}</td>
+                                    <td>#{prize.placement?.number}</td>
+                                    <td>{prize.description}</td>
+                                    <td>
+                                        <div className="btn-group">
+                                            <Link 
+                                                href={`/poker/admin/prizes/edit/${prize.id}`}
+                                                className="btn btn-sm btn-outline-primary"
+                                            >
+                                                Edit
+                                            </Link>
+                                            <button 
+                                                onClick={() => handleDelete(prize.id)}
+                                                className="btn btn-sm btn-outline-danger"
+                                            >
+                                                Delete
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                            {prizes.length === 0 && (
+                                <tr>
+                                    <td colSpan={6} className="text-center">
+                                        No prizes found
+                                    </td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     );
 }

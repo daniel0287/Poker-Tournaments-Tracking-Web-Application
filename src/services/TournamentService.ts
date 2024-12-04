@@ -1,6 +1,8 @@
 import axios, { AxiosError } from "axios";
 import { IResultObject } from "./IResultObject";
-import { ITournament } from "@/domain/ITournament";
+import { ITournament, TournamentStatus } from "@/domain/ITournament";
+import { IUserInTournament } from "@/domain/IUserInTournament";
+import { IBlindLevel } from '@/domain/IBlindLevel';
 
 const TOURNAMENT_API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:5001/api/v1';
 
@@ -72,8 +74,9 @@ export default class TournamentService {
                 errors: [response.status.toString() + " " + response.statusText]
             };
         } catch (error: any) {
+            const errorMessage = error.response?.data?.error || error.message || JSON.stringify(error);
             return {
-                errors: [JSON.stringify(error)]
+                errors: [errorMessage]
             };
         }
     }
@@ -86,7 +89,7 @@ export default class TournamentService {
                     "Content-Type": "application/json"
                 }
             });
-            console.log("Update response:", response);  // Log the response for debugging
+            console.log("Update response:", response);
             if (response.status === 204) {
                 return {
                     data: tournament
@@ -128,7 +131,6 @@ export default class TournamentService {
         }
     }
 
-    // Register user to a tournament
     static async registerUserToTournament(tournamentId: string, jwt: string): Promise<IResultObject<any>> {
         try {
             const response = await axios.post<any>(`${TOURNAMENT_API_BASE_URL}/Tournaments/${tournamentId}/register`, {}, {
@@ -152,14 +154,17 @@ export default class TournamentService {
         }
     }
 
-    // Check if user is registered in a tournament
+
     static async isUserRegistered(tournamentId: string, userId: string, jwt: string): Promise<IResultObject<boolean>> {
         try {
-            const response = await axios.get<boolean>(`${TOURNAMENT_API_BASE_URL}/Tournaments/${tournamentId}/is-user-registered/${userId}`, {
-                headers: {
-                    "Authorization": "Bearer " + jwt
+            const response = await TournamentService.httpClient.get<boolean>(
+                `Tournaments/${tournamentId}/is-registered/${userId}`,
+                {
+                    headers: {
+                        "Authorization": "Bearer " + jwt
+                    }
                 }
-            });
+            );
 
             if (response.status < 300) {
                 return { data: response.data };
@@ -175,26 +180,188 @@ export default class TournamentService {
         }
     }
 
-    // Unregister user from a tournament
     static async unregisterUserFromTournament(tournamentId: string, userId: string, jwt: string): Promise<IResultObject<any>> {
         try {
-            const response = await axios.delete<any>(`${TOURNAMENT_API_BASE_URL}/Tournaments/${tournamentId}/unregister/${userId}`, {
-                headers: {
-                    "Authorization": "Bearer " + jwt
+            const response = await TournamentService.httpClient.delete(
+                `Tournaments/${tournamentId}/unregister/${userId}`,
+                {
+                    headers: {
+                        "Authorization": "Bearer " + jwt
+                    }
                 }
-            });
+            );
 
+            console.log('Unregister response:', response);
+    
             if (response.status < 300) {
-                return { data: response.data };
+                return { data: true };
             }
             return { errors: [response.status.toString() + " " + response.statusText] };
         } catch (error) {
+            console.error('Unregister error:', error);
             if (axios.isAxiosError(error)) {
                 const errorResponse = error.response?.data as any;
                 return { errors: [errorResponse?.error || "An unexpected error occurred."] };
             } else {
                 return { errors: [error instanceof Error ? error.message : "An unknown error occurred."] };
             }
+        }
+    }
+
+    static async getUserInTournaments(tournamentId: string, jwt: string): Promise<IResultObject<IUserInTournament[]>> {
+        try {
+            const response = await TournamentService.httpClient.get<IUserInTournament[]>(
+                `/Tournaments/${tournamentId}/registrations`,
+                {
+                    headers: {
+                        "Authorization": "Bearer " + jwt
+                    }
+                }
+            );
+            if (response.status < 300) {
+                return { data: response.data };
+            }
+            return {
+                errors: [response.status.toString() + " " + response.statusText]
+            };
+        } catch (error: any) {
+            return {
+                errors: [JSON.stringify(error)]
+            };
+        }
+    }
+
+    static async updateStatus(jwt: string, id: string, status: TournamentStatus): Promise<IResultObject<ITournament>> {
+        try {
+            const response = await TournamentService.httpClient.patch<ITournament>(`Tournaments/${id}/status`, 
+                { status },
+                {
+                    headers: {
+                        "Authorization": "Bearer " + jwt,
+                        "Content-Type": "application/json"
+                    }
+                }
+            );
+            if (response.status < 300) {
+                return {
+                    data: response.data
+                };
+            }
+            return {
+                errors: [response.status.toString() + " " + response.statusText]
+            };
+        } catch (error: any) {
+            return {
+                errors: [JSON.stringify(error)]
+            };
+        }
+    }
+
+    static async getMyTournaments(jwt: string): Promise<IResultObject<ITournament[]>> {
+        try {
+            const response = await TournamentService.httpClient.get<ITournament[]>(
+                'Tournaments/my-tournaments',
+                {
+                    headers: {
+                        "Authorization": "Bearer " + jwt
+                    }
+                }
+            );
+    
+            if (response.status < 300) {
+                return {
+                    data: response.data
+                };
+            }
+            return {
+                errors: [response.status.toString() + " " + response.statusText]
+            };
+        } catch (error: any) {
+            return {
+                errors: [JSON.stringify(error)]
+            };
+        }
+    }
+
+    static async startTournament(jwt: string, id: string): Promise<IResultObject<ITournament>> {
+        try {
+            const response = await this.httpClient.post<ITournament>(
+                `Tournaments/${id}/start`, 
+                {},
+                { headers: { "Authorization": "Bearer " + jwt } }
+            );
+            
+            if (response.status < 300) {
+                return { data: response.data };
+            }
+            return { errors: [response.status.toString() + " " + response.statusText] };
+        } catch (error: any) {
+            return { errors: [JSON.stringify(error)] };
+        }
+    }
+    
+    static async nextLevel(jwt: string, id: string): Promise<IResultObject<IBlindLevel>> {
+        try {
+            const response = await this.httpClient.post<IBlindLevel>(
+                `Tournaments/${id}/next-level`,
+                {},
+                {
+                    headers: {
+                        "Authorization": "Bearer " + jwt
+                    }
+                }
+            );
+            if (response.status < 300) {
+                return { data: response.data };
+            }
+            return { errors: [response.status.toString() + " " + response.statusText] };
+        } catch (error: any) {
+            return { errors: [JSON.stringify(error)] };
+        }
+    }
+    
+    static async pauseTournament(jwt: string, id: string): Promise<IResultObject<ITournament>> {
+        try {
+            const response = await this.httpClient.post<ITournament>(
+                `Tournaments/${id}/pause`,
+                {},
+                {
+                    headers: {
+                        "Authorization": "Bearer " + jwt
+                    }
+                }
+            );
+            if (response.status < 300) {
+                return { data: response.data };
+            }
+            return { errors: [response.status.toString() + " " + response.statusText] };
+        } catch (error: any) {
+            return { errors: [JSON.stringify(error)] };
+        }
+    }
+    
+    static async eliminatePlayer(
+        jwt: string, 
+        tournamentId: string, 
+        userId: string, 
+        position: number
+    ): Promise<IResultObject<void>> {
+        try {
+            const response = await this.httpClient.post(
+                `Tournaments/${tournamentId}/eliminate/${userId}`,
+                { position },
+                {
+                    headers: {
+                        "Authorization": "Bearer " + jwt
+                    }
+                }
+            );
+            if (response.status < 300) {
+                return { data: undefined };
+            }
+            return { errors: [response.status.toString() + " " + response.statusText] };
+        } catch (error: any) {
+            return { errors: [JSON.stringify(error)] };
         }
     }
 }

@@ -38,37 +38,64 @@ const Register: React.FC = () => {
     if (!validateForm()) return;
 
     try {
-      const registerData = {
-        email,
-        password,
-        firstname,
-        lastname,
-      };
-      console.log('Registering with data:', registerData); // Log request data
-      const response = await axios.post('http://localhost:5001/api/v1/identity/Account/Register', registerData);
-      if (response.data && response.data.jwt && response.data.refreshToken) {
-        console.log('Registration successful:', response.data);
-        setError('');
-        setSuccess('Registration successful. Redirecting to home page...');
-        // Handle successful registration (e.g., store tokens, redirect to home page)
-        setTimeout(() => {
-          console.log('Redirecting to home page...');
-          router.push('/');
-        }, 2000);
-      } else {
-        console.error('Unexpected response structure:', response.data);
-        setError('Registration failed. Please try again.');
+        const registerData = {
+            email,
+            password,
+            firstname,
+            lastname,
+            role: 'User'  // Add role field
+        };
+        console.log('Registering with data:', registerData);
+        
+        const response = await axios.post('http://localhost:5001/api/v1/identity/Account/Register', 
+            registerData,
+            { params: { expiresInSeconds: 0 } }  // Add expiresInSeconds parameter
+        );
+
+        if (response.data && response.data.jwt && response.data.refreshToken) {
+            console.log('Registration successful:', response.data);
+            
+            // Store tokens and user info
+            localStorage.setItem('jwt', response.data.jwt);
+            localStorage.setItem('refreshToken', response.data.refreshToken);
+
+            // Update context with user info
+            if (context && context.setUserInfo) {
+                context.setUserInfo({
+                    id: response.data.userId,
+                    email: response.data.email,
+                    firstName: response.data.firstName,
+                    lastName: response.data.lastName,
+                    role: response.data.role
+                });
+            }
+            
+            if (context && context.setUserRole) {
+                context.setUserRole(response.data.role);
+            }
+
+            setError('');
+            setSuccess('Registration successful. Redirecting to home page...');
+            
+            // Redirect after setting everything up
+            setTimeout(() => {
+                console.log('Redirecting to home page...');
+                router.push('/');
+            }, 2000);
+        } else {
+            console.error('Unexpected response structure:', response.data);
+            setError('Registration failed. Please try again.');
+        }
+      } catch (err) {
+          if (axios.isAxiosError(err)) {
+              const errorMessage = err.response?.data?.error || err.message;
+              console.error('Registration error:', errorMessage);
+              setError(errorMessage);
+          } else {
+              console.error('Unexpected error:', err);
+              setError('An unexpected error occurred. Please try again.');
+          }
       }
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        const errorMessage = err.response?.data?.error || err.message;
-        console.error('Registration error:', errorMessage); // Log error details
-        setError(errorMessage);
-      } else {
-        console.error('Unexpected error:', err);
-        setError('An unexpected error occurred. Please try again.');
-      }
-    }
   };
 
   return (

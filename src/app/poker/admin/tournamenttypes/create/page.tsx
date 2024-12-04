@@ -1,151 +1,199 @@
 "use client";
 
-import React, { useState, useContext } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { v4 as uuidv4 } from 'uuid';
-import { AppContext } from '@/state/AppContext';
-import { ITournamentType } from '@/domain/ITournamentType';
 import TournamentTypeService from '@/services/TournamentTypeService';
+import { BlindStructure } from '@/domain/ITournamentType';
+import Link from 'next/link';
 
-const CreateTournamentTypePage: React.FC = () => {
-  const [name, setName] = useState('');
-  const [playersPerTable, setPlayersPerTable] = useState<number | ''>('');
-  const [levelLength, setLevelLength] = useState<number | ''>('');
-  const [bbAnte, setBbAnte] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [loading, setLoading] = useState(false);
-  const router = useRouter();
-  const context = useContext(AppContext);
+export default function CreateTournamentType() {
+    const router = useRouter();
+    const [error, setError] = useState<string | null>(null);
+    const [formData, setFormData] = useState({
+        name: '',
+        playersPerTable: 9,
+        levelLength: 20,
+        bbAnte: false,
+        startingChips: 20000,
+        breakTime: '15',
+        breakEveryXLevels: 6,
+        blindStructure: BlindStructure.Regular
+    });
 
-  if (!context) {
-    throw new Error('AppContext must be used within an AppState provider');
-  }
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
 
-  const { userInfo } = context;
+        try {
+            const response = await TournamentTypeService.create(jwt, {
+                ...formData,
+                id: crypto.randomUUID()
+            });
 
-  const validateForm = () => {
-    if (name.trim() === '') {
-      setError('Name is required.');
-      return false;
-    }
-    if (playersPerTable === '') {
-      setError('Players per table is required.');
-      return false;
-    }
-    if (levelLength === '') {
-      setError('Level length is required.');
-      return false;
-    }
-    setError('');
-    return true;
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateForm()) return;
-
-    if (!userInfo) {
-      setError('User not authenticated.');
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      const tournamentTypeData: ITournamentType = {
-        id: uuidv4(),
-        name,
-        playersPerTable: Number(playersPerTable),
-        levelLength: Number(levelLength),
-        bbAnte,
-      };
-
-      console.log('Submitting tournament type data:', tournamentTypeData);
-
-      const storedJwt = localStorage.getItem('jwt');
-      if (storedJwt) {
-        const result = await TournamentTypeService.create(storedJwt, tournamentTypeData);
-
-        if (result.errors) {
-          setError(result.errors.join(', '));
-        } else {
-          setSuccess('Tournament type created successfully. Redirecting to tournament types list...');
-          setError('');
-          setTimeout(() => {
-            router.push('/poker/tournamenttypes');
-          }, 2000);
+            if (response.data) {
+                router.push('/poker/admin/tournamenttypes');
+            } else {
+                setError('Failed to create tournament type');
+            }
+        } catch (error) {
+            console.error('Error creating tournament type:', error);
+            setError('An error occurred while creating the tournament type');
         }
-      } else {
-        setError('User not authenticated.');
-      }
-    } catch (error: any) {
-      console.error('Error creating tournament type:', error);
-      setError(`Failed to create tournament type: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
 
-  return (
-    <div className="container mt-5">
-      <h2>Create Tournament Type</h2>
-      <form onSubmit={handleSubmit}>
-        <div className="form-group mb-3">
-          <label htmlFor="name">Name</label>
-          <input
-            type="text"
-            id="name"
-            className="form-control"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Enter tournament type name"
-            disabled={loading}
-          />
-        </div>
-        <div className="form-group mb-3">
-          <label htmlFor="playersPerTable">Players Per Table</label>
-          <input
-            type="number"
-            id="playersPerTable"
-            className="form-control"
-            value={playersPerTable}
-            onChange={(e) => setPlayersPerTable(e.target.value ? Number(e.target.value) : '')}
-            placeholder="Enter players per table"
-            disabled={loading}
-          />
-        </div>
-        <div className="form-group mb-3">
-          <label htmlFor="levelLength">Level Length (minutes)</label>
-          <input
-            type="number"
-            id="levelLength"
-            className="form-control"
-            value={levelLength}
-            onChange={(e) => setLevelLength(e.target.value ? Number(e.target.value) : '')}
-            placeholder="Enter level length"
-            disabled={loading}
-          />
-        </div>
-        <div className="form-group mb-3 form-check">
-          <input
-            type="checkbox"
-            id="bbAnte"
-            className="form-check-input"
-            checked={bbAnte}
-            onChange={(e) => setBbAnte(e.target.checked)}
-            disabled={loading}
-          />
-          <label htmlFor="bbAnte" className="form-check-label">Big Blind Ante</label>
-        </div>
-        <button type="submit" className="btn btn-primary" disabled={loading}>
-          {loading ? 'Creating...' : 'Create'}
-        </button>
-        {error && <p className="text-danger mt-3">{error}</p>}
-        {success && <p className="text-success mt-3">{success}</p>}
-      </form>
-    </div>
-  );
-};
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+        const { name, value, type } = e.target;
+        setFormData(prev => ({
+            ...prev,
+            [name]: type === 'checkbox' 
+                ? (e.target as HTMLInputElement).checked 
+                : type === 'number' 
+                    ? Number(value) 
+                    : value
+        }));
+    };
 
-export default CreateTournamentTypePage;
+    return (
+        <div className="container">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1>Create Tournament Type</h1>
+                <Link href="/poker/admin/tournamenttypes" className="btn btn-secondary">
+                    Back to List
+                </Link>
+            </div>
+
+            {error && <div className="alert alert-danger">{error}</div>}
+
+            <div className="card">
+                <div className="card-body">
+                    <form onSubmit={handleSubmit}>
+                        <div className="mb-3">
+                            <label className="form-label">Name</label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                name="name"
+                                value={formData.name}
+                                onChange={handleChange}
+                                required
+                            />
+                        </div>
+
+                        <div className="row mb-3">
+                            <div className="col-md-6">
+                                <label className="form-label">Players per Table</label>
+                                <input
+                                    type="number"
+                                    className="form-control"
+                                    name="playersPerTable"
+                                    value={formData.playersPerTable}
+                                    onChange={handleChange}
+                                    required
+                                    min={2}
+                                    max={10}
+                                />
+                            </div>
+
+                            <div className="col-md-6">
+                                <label className="form-label">Level Length (minutes)</label>
+                                <input
+                                    type="number"
+                                    className="form-control"
+                                    name="levelLength"
+                                    value={formData.levelLength}
+                                    onChange={handleChange}
+                                    required
+                                    min={1}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="row mb-3">
+                            <div className="col-md-6">
+                                <label className="form-label">Starting Chips</label>
+                                <input
+                                    type="number"
+                                    className="form-control"
+                                    name="startingChips"
+                                    value={formData.startingChips}
+                                    onChange={handleChange}
+                                    required
+                                    min={1000}
+                                />
+                            </div>
+
+                            <div className="col-md-6">
+                                <label className="form-label">Blind Structure</label>
+                                <select
+                                    className="form-select"
+                                    name="blindStructure"
+                                    value={formData.blindStructure}
+                                    onChange={handleChange}
+                                    required
+                                >
+                                    {Object.values(BlindStructure).map(structure => (
+                                        <option key={structure} value={structure}>
+                                            {structure}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div className="row mb-3">
+                            <div className="col-md-6">
+                                <label className="form-label">Break Time (minutes)</label>
+                                <input
+                                    type="number"
+                                    className="form-control"
+                                    name="breakTime"
+                                    value={formData.breakTime}
+                                    onChange={handleChange}
+                                    required
+                                    min={5}
+                                />
+                            </div>
+
+                            <div className="col-md-6">
+                                <label className="form-label">Break Every X Levels</label>
+                                <input
+                                    type="number"
+                                    className="form-control"
+                                    name="breakEveryXLevels"
+                                    value={formData.breakEveryXLevels}
+                                    onChange={handleChange}
+                                    required
+                                    min={1}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="mb-3 form-check">
+                            <input
+                                type="checkbox"
+                                className="form-check-input"
+                                id="bbAnte"
+                                name="bbAnte"
+                                checked={formData.bbAnte}
+                                onChange={handleChange}
+                            />
+                            <label className="form-check-label" htmlFor="bbAnte">
+                                Use Big Blind Ante
+                            </label>
+                        </div>
+
+                        <div className="d-flex gap-2">
+                            <button type="submit" className="btn btn-primary">
+                                Create Tournament Type
+                            </button>
+                            <Link href="/poker/admin/tournamenttypes" className="btn btn-secondary">
+                                Cancel
+                            </Link>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    );
+}

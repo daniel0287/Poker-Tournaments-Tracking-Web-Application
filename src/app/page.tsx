@@ -1,7 +1,7 @@
 "use client";
 
 import { ITournament } from "@/domain/ITournament";
-import TournamentService from "@/services/TournamentService"; // Use TournamentService
+import TournamentService from "@/services/TournamentService";
 import { AppContext } from "@/state/AppContext";
 import { useContext, useEffect, useState } from "react";
 import Link from 'next/link';
@@ -11,8 +11,14 @@ export default function MainPage() {
     const [tournaments, setTournaments] = useState<ITournament[]>([]);
     const [filteredTournaments, setFilteredTournaments] = useState<ITournament[]>([]);
     const [error, setError] = useState<string | null>(null);
-    const [filter, setFilter] = useState({ title: '', location: '' });
     const [registeredTournaments, setRegisteredTournaments] = useState<string[]>([]);
+    const [filter, setFilter] = useState({
+        title: '',
+        location: '',
+        status: 'all'
+    });
+    const [actionInProgress, setActionInProgress] = useState<string | null>(null);
+    const [actionLoading, setActionLoading] = useState<string | null>(null);
     const context = useContext(AppContext);
 
     if (!context) {
@@ -25,13 +31,14 @@ export default function MainPage() {
         try {
             const storedJwt = localStorage.getItem('jwt');
             if (storedJwt) {
+                console.log('Loading tournaments data...');
                 const response = await TournamentService.getAll(storedJwt);
                 if (response.data) {
                     setTournaments(response.data);
                     setFilteredTournaments(response.data);
-                    checkRegistrations(response.data);
+                    console.log('Tournaments loaded, checking registrations...');
+                    await checkRegistrations(response.data);  // Make sure to await this
                 } else {
-                    console.error("Failed to load tournaments:", response.errors);
                     setError("Failed to load tournaments.");
                 }
             } else {
@@ -49,13 +56,20 @@ export default function MainPage() {
         try {
             const storedJwt = localStorage.getItem('jwt');
             if (storedJwt && userInfo) {
+                console.log('Checking registrations for tournaments:', tournaments.length);
                 const registrations: string[] = [];
-                for (const tournament of tournaments)                {
+
+                for (const tournament of tournaments) {
+                    console.log(`Checking registration for tournament: ${tournament.id}`);
                     const response = await TournamentService.isUserRegistered(tournament.id, userInfo.id, storedJwt);
+                    console.log(`Registration response for ${tournament.id}:`, response);
+
                     if (response.data) {
                         registrations.push(tournament.id);
                     }
                 }
+
+                console.log('All registered tournaments:', registrations);
                 setRegisteredTournaments(registrations);
             }
         } catch (error) {
@@ -65,153 +79,270 @@ export default function MainPage() {
 
     useEffect(() => {
         if (userInfo) {
+            console.log('UserInfo changed, loading data...');
             loadData();
         }
     }, [userInfo]);
 
     useEffect(() => {
         setFilteredTournaments(
-            tournaments.filter(tournament =>
-                (filter.title ? tournament.title.toLowerCase().includes(filter.title.toLowerCase()) : true) &&
-                (filter.location ? tournament.location?.address.toLowerCase().includes(filter.location.toLowerCase()) : true)
-            )
+            tournaments.filter(tournament => {
+                const titleMatch = tournament.title.toLowerCase().includes(filter.title.toLowerCase());
+                const locationMatch = filter.location === '' || 
+                    tournament.location?.address.toLowerCase().includes(filter.location.toLowerCase());
+                const statusMatch = filter.status === 'all' || tournament.status === filter.status;
+                
+                return titleMatch && locationMatch && statusMatch;
+            })
         );
     }, [filter, tournaments]);
 
     const handleRegister = async (tournamentId: string) => {
         try {
+            setActionInProgress(tournamentId);
             const storedJwt = localStorage.getItem('jwt');
-            console.log(`Stored JWT: ${storedJwt}`);
             if (storedJwt) {
                 const response = await TournamentService.registerUserToTournament(tournamentId, storedJwt);
-                console.log('Register response:', response);
                 if (response.data) {
-                    alert('Successfully registered for the tournament!');
-                    loadData(); // Reload data to update registered players count
+                    // Immediately update registeredTournaments
+                    setRegisteredTournaments(prev => [...prev, tournamentId]);
+                    
+                    // Update the tournaments list to reflect new player count
+                    loadData();
                 } else {
                     setError((response.errors ?? []).join(', '));
                 }
-            } else {
-                setError("No JWT found. Please log in.");
             }
         } catch (error) {
             console.error("Error registering for tournament:", error);
             setError("An error occurred while registering for the tournament.");
+        } finally {
+            setActionInProgress(null);
         }
     };
 
     const handleUnregister = async (tournamentId: string) => {
         try {
+            setActionLoading(tournamentId);
             const storedJwt = localStorage.getItem('jwt');
-            console.log(`Stored JWT: ${storedJwt}`);
             if (storedJwt && userInfo) {
+                console.log('Attempting to unregister from tournament:', tournamentId);
                 const response = await TournamentService.unregisterUserFromTournament(tournamentId, userInfo.id, storedJwt);
-                console.log('Unregister response:', response);
+                
                 if (response.data) {
-                    alert('Successfully unregistered from the tournament!');
-                    loadData(); // Reload data to update registered players count
+                    console.log('Unregistration successful');
+                    // Immediately update UI
+                    setRegisteredTournaments(prev => prev.filter(id => id !== tournamentId));
+                    setTournaments(prev => prev.map(t => {
+                        if (t.id === tournamentId) {
+                            return {
+                                ...t,
+                                registeredPlayers: Math.max(0, t.registeredPlayers - 1)
+                            };
+                        }
+                        return t;
+                    }));
+    
+                    // Also update filtered tournaments
+                    setFilteredTournaments(prev => prev.map(t => {
+                        if (t.id === tournamentId) {
+                            return {
+                                ...t,
+                                registeredPlayers: Math.max(0, t.registeredPlayers - 1)
+                            };
+                        }
+                        return t;
+                    }));
                 } else {
-                    setError((response.errors ?? []).join(', '));
+                    console.error('Unregistration failed with errors:', response.errors);
+                    setError(response.errors?.join(', ') || 'Failed to unregister from tournament');
+                    return; // Exit early if there's an error
                 }
-            } else {
-                setError("No JWT found. Please log in.");
             }
         } catch (error) {
             console.error("Error unregistering from tournament:", error);
-            setError("An error occurred while unregistering from the tournament.");
+            if (error instanceof Error) {
+                setError(error.message);
+            } else {
+                setError("An unexpected error occurred while unregistering from the tournament.");
+            }
+        } finally {
+            setActionLoading(null);
         }
     };
 
-    if (isLoading) return (<h1>Loading Tournaments...</h1>);
-    if (error) return (<h1>{error}</h1>);
+    const formatDate = (date: string | Date) => {
+        return new Date(date).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric',
+        });
+    };
 
-    return (
-        <div className="main-page">
-            <h1>Tournaments</h1>
+    const formatTime = (date: string | Date) => {
+        return new Date(date).toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    };
 
-            <div>
-                <label>
-                    Title:
-                    <input type="text" value={filter.title} onChange={e => setFilter({ ...filter, title: e.target.value })} />
-                </label>
-                <label>
-                    Location:
-                    <input type="text" value={filter.location} onChange={e => setFilter({ ...filter, location: e.target.value })} />
-                </label>
+    if (isLoading) return (
+        <div className="d-flex justify-content-center align-items-center h-100">
+            <div className="spinner-border text-primary" role="status">
+                <span className="visually-hidden">Loading...</span>
             </div>
-
-            <table className="table">
-                <thead>
-                    <tr>
-                        <th>Title</th>
-                        <th>TournamentType</th>
-                        <th>Location</th>
-                        <th>Description</th>
-                        <th>Date</th>
-                        <th>LateReg</th>
-                        <th>StartTime</th>
-                        <th>EndTime</th>
-                        <th>BuyIn</th>
-                        <th>Players</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {filteredTournaments.map((item) => (
-                        <tr key={item.id}>
-                            <td>{item.title}</td>
-                            <td>{item.tournamentType?.name}</td>
-                            <td>{item.location?.address}</td>
-                            <td>{item.description}</td>
-                            <td>{item.date}</td>
-                            <td>{item.lateReg}</td>
-                            <td>{item.startTime}</td>
-                            <td>{item.endTime}</td>
-                            <td>{item.buyIn}</td>
-                            <td>{item.registeredPlayers}/{item.maxPlayers}</td>
-                            <td>
-                                <Link href={`/poker/tournaments/details?page=${item.id}`}>Details</Link>
-                                {registeredTournaments.includes(item.id) ? (
-                                    <button onClick={() => handleUnregister(item.id)}>Unregister</button>
-                                ) : (
-                                    <button onClick={() => handleRegister(item.id)}>Register</button>
-                                )}
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-
-            <style jsx>{`
-                .main-page {
-                    padding: 20px;
-                }
-                .table {
-                    width: 100%;
-                    border-collapse: collapse;
-                    margin-top: 20px;
-                }
-                .table th, .table td {
-                    border: 1px solid #ddd;
-                    padding: 8px;
-                }
-                .table th {
-                    background-color: #f2f2f2;
-                    text-align: left;
-                }
-                .table tr:nth-child(even) {
-                    background-color: #f9f9f9;
-                }
-                .table tr:hover {
-                    background-color: #ddd;
-                }
-                .table th {
-                    padding-top: 12px;
-                    padding-bottom: 12px;
-                    background-color: #4CAF50;
-                    color: white;
-                }
-            `}</style>
         </div>
     );
+
+    if (error) return (
+        <div className="alert alert-danger" role="alert">
+            {error}
+        </div>
+    );
+
+    return (
+        <div className="container">
+            <div className="d-flex justify-content-between align-items-center mb-4">
+                <h1>Tournaments</h1>
+                {userInfo?.role === 'Admin' && (
+                    <Link href="/poker/admin/tournaments/create" className="btn btn-primary">
+                        Create New Tournament
+                    </Link>
+                )}
+            </div>
+
+            {/* Filters */}
+            <div className="card mb-4">
+                <div className="card-body">
+                    <div className="row g-3">
+                        <div className="col-md-4">
+                            <label className="form-label">Title</label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                value={filter.title}
+                                onChange={e => setFilter({ ...filter, title: e.target.value })}
+                                placeholder="Search by title..."
+                            />
+                        </div>
+                        <div className="col-md-4">
+                            <label className="form-label">Location</label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                value={filter.location}
+                                onChange={e => setFilter({ ...filter, location: e.target.value })}
+                                placeholder="Search by location..."
+                            />
+                        </div>
+                        <div className="col-md-4">
+                            <label className="form-label">Status</label>
+                            <select
+                                className="form-select"
+                                value={filter.status}
+                                onChange={e => setFilter({ ...filter, status: e.target.value })}
+                            >
+                                <option value="all">All Statuses</option>
+                                <option value="RegistrationOpen">Registration Open</option>
+                                <option value="Running">Running</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Tournaments Table */}
+            <div className="table-responsive">
+                <table className="table table-hover">
+                    <thead className="table-light">
+                        <tr>
+                            <th>Title</th>
+                            <th>Type</th>
+                            <th>Location</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Buy-in</th>
+                            <th>Players</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {filteredTournaments.map((tournament) => (
+                            <tr key={tournament.id}>
+                                <td>{tournament.title}</td>
+                                <td>{tournament.tournamentType?.name}</td>
+                                <td>{tournament.location?.address}</td>
+                                <td>{formatDate(tournament.date)}</td>
+                                <td>{formatTime(tournament.startTime)}</td>
+                                <td>${tournament.buyIn}</td>
+                                <td>
+                                    {tournament.registeredPlayers}/{tournament.maxPlayers}
+                                </td>
+                                <td>
+                                    <span className={`badge bg-${getStatusColor(tournament.status)}`}>
+                                        {tournament.status}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div className="btn-group">
+                                        <Link 
+                                            href={`/poker/tournaments/details/${tournament.id}`}
+                                            className="btn btn-sm btn-primary"
+                                        >
+                                            Details
+                                        </Link>
+                                        {userInfo?.role === 'Admin' ? (
+                                            <Link 
+                                                href={`/poker/admin/tournaments/edit/${tournament.id}`}
+                                                className="btn btn-sm btn-secondary"
+                                            >
+                                                Edit
+                                            </Link>
+                                        ) : (
+                                            registeredTournaments.includes(tournament.id) ? (
+                                                <button 
+                                                    className="btn btn-sm btn-danger"
+                                                    onClick={() => handleUnregister(tournament.id)}
+                                                    disabled={actionLoading === tournament.id}
+                                                >
+                                                    {actionLoading === tournament.id ? 'Processing...' : 'Unregister'}
+                                                </button>
+                                            ) : (
+                                                <button 
+                                                    className="btn btn-sm btn-success"
+                                                    onClick={() => handleRegister(tournament.id)}
+                                                    disabled={actionLoading === tournament.id || tournament.registeredPlayers >= tournament.maxPlayers}
+                                                >
+                                                    {actionLoading === tournament.id ? 'Processing...' : 'Register'}
+                                                </button>
+                                            )
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+
+            {filteredTournaments.length === 0 && (
+                <div className="alert alert-info">
+                    No tournaments found matching your criteria.
+                </div>
+            )}
+        </div>
+    );
+}
+
+function getStatusColor(status: string): string {
+    switch (status) {
+        case 'RegistrationOpen': return 'success';
+        case 'Running': return 'primary';
+        case 'Completed': return 'secondary';
+        case 'Cancelled': return 'danger';
+        default: return 'info';
+    }
 }

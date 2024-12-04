@@ -84,7 +84,7 @@ export default class UserInTournamentService {
                     "Content-Type": "application/json"
                 }
             });
-            console.log("Update response:", response);  // Log the response for debugging
+            console.log("Update response:", response);
             if (response.status === 204) {
                 return {
                     data: userInTournament
