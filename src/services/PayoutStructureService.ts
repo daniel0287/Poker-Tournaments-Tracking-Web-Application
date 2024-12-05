@@ -19,9 +19,15 @@ export default class PayoutStructureService {
             if (response.status < 300) {
                 return { data: response.data };
             }
-            return { errors: [response.status.toString() + " " + response.statusText] };
+            return { 
+                data: null,
+                errors: [response.status.toString() + " " + response.statusText] 
+            };
         } catch (error: any) {
-            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
+            return { 
+                data: null,
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)] 
+            };
         }
     }
 
@@ -35,9 +41,15 @@ export default class PayoutStructureService {
             if (response.status < 300) {
                 return { data: response.data };
             }
-            return { errors: [response.status.toString() + " " + response.statusText] };
+            return { 
+                data: null,
+                errors: [response.status.toString() + " " + response.statusText] 
+            };
         } catch (error: any) {
-            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
+            return { 
+                data: null,
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)] 
+            };
         }
     }
 
@@ -57,9 +69,15 @@ export default class PayoutStructureService {
             } else if (response.status < 300) {
                 return { data: response.data };
             }
-            return { errors: [response.status.toString() + " " + response.statusText] };
+            return { 
+                data: null,
+                errors: [response.status.toString() + " " + response.statusText] 
+            };
         } catch (error: any) {
-            return { errors: [error.response?.data?.message || error.message || JSON.stringify(error)] };
+            return { 
+                data: null,
+                errors: [error.response?.data?.message || error.message || JSON.stringify(error)] 
+            };
         }
     }
 }

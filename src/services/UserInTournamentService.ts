@@ -78,6 +78,9 @@ export default class UserInTournamentService {
 
     static async update(jwt: string, id: string, userInTournament: IUserInTournament): Promise<IResultObject<IUserInTournament>> {
         try {
+            console.log('Sending update request for ID:', id);
+            console.log('Update data:', userInTournament);
+
             const response = await UserInTournamentService.httpClient.put<IUserInTournament>(`/${id}`, userInTournament, {
                 headers: {
                     "Authorization": "Bearer " + jwt,
@@ -85,6 +88,7 @@ export default class UserInTournamentService {
                 }
             });
             console.log("Update response:", response);
+
             if (response.status === 204) {
                 return {
                     data: userInTournament
@@ -98,6 +102,7 @@ export default class UserInTournamentService {
                 errors: [response.status.toString() + " " + response.statusText]
             };
         } catch (error: any) {
+            console.error('Update error:', error);
             return {
                 errors: [error.response?.data?.message || error.message || JSON.stringify(error)]
             };

@@ -62,17 +62,32 @@ export default function RunTournament() {
     const handlePauseResume = async () => {
         try {
             setError(null);
-            console.log('Current status:', tournament?.status);
-            console.log('Tournament:', tournament);
-
-            if (tournament?.status === TournamentStatus.Running) {
+            const currentStatus = tournament?.status;
+    
+            // Optimistically update the UI
+            setTournament(prev => prev ? {
+                ...prev,
+                status: currentStatus === TournamentStatus.Running ? 
+                    TournamentStatus.Break : 
+                    TournamentStatus.Running
+            } : null);
+    
+            if (currentStatus === TournamentStatus.Running) {
                 await TournamentHubService.pauseTournament(tournamentId);
-            } else if (tournament?.status === TournamentStatus.Break) {
+            } else if (currentStatus === TournamentStatus.Break) {
                 await TournamentHubService.resumeTournament(tournamentId);
             }
         } catch (error) {
             console.error('Error pausing/resuming tournament:', error);
             setError('Failed to pause/resume tournament');
+            
+            // Revert the optimistic update if there was an error
+            if (tournament) {
+                const response = await TournamentService.getById(localStorage.getItem('jwt') || '', tournamentId);
+                if (response.data) {
+                    setTournament(response.data);
+                }
+            }
         }
     };
 
@@ -146,8 +161,11 @@ export default function RunTournament() {
                         }
                     }
 
+                    console.log('Fetching payout structure...');
                     const payoutResponse = await PayoutStructureService.getTournamentPayouts(jwt, tournamentId);
+                    console.log('Payout response:', payoutResponse);
                     if (payoutResponse.data) {
+                        console.log('Setting payout structure:', payoutResponse.data);
                         setPayoutStructure(payoutResponse.data);
                     }
                 }
@@ -176,13 +194,18 @@ export default function RunTournament() {
                 
                 if (!mounted) return;
 
-                TournamentHubService.onTournamentUpdate((data) => {
+                TournamentHubService.onTournamentUpdate((updatedTournament) => {
                     if (!mounted) return;
-                    setTournament(data);
+                    console.log('Received tournament update:', updatedTournament);
+                    setTournament(prevTournament => ({
+                        ...prevTournament,
+                        ...updatedTournament
+                    }));
                 });
 
                 TournamentHubService.onBlindLevelUpdate((data) => {
                     if (!mounted) return;
+                    console.log('Received blind level update:', data);
                     setCurrentBlindLevel(data);
                     if (data.duration) {
                         setTimer(data.duration * 60);
@@ -279,38 +302,43 @@ export default function RunTournament() {
                             <h2>Payout Structure</h2>
                         </div>
                         <div className="card-body">
-                            <div className="table-responsive">
-                                <table className="table table-sm">
-                                    <thead>
-                                        <tr>
-                                            <th>Position</th>
-                                            <th>Percentage</th>
-                                            <th>Amount</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {calculatePayouts().map(payout => (
-                                            <tr key={payout.id}>
-                                                <td>{payout.position}</td>
-                                                <td>{payout.percentage}%</td>
-                                                <td>
-                                                    ${payout.amount?.toLocaleString(undefined, {
-                                                        minimumFractionDigits: 2,
-                                                        maximumFractionDigits: 2
-                                                    })}
-                                                </td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div className="mt-3">
-                                <strong>Total Prize Pool: </strong>
-                                ${tournament?.prizePool.toLocaleString(undefined, {
-                                    minimumFractionDigits: 2,
-                                    maximumFractionDigits: 2
-                                })}
-                            </div>
+                            {payoutStructure.length > 0 ? (
+                                <>
+                                    <div className="table-responsive">
+                                        <table className="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>Position</th>
+                                                    <th>Percentage</th>
+                                                    <th>Amount</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {calculatePayouts().map(payout => {
+                                                    console.log('Rendering payout:', payout); // Debug log
+                                                    return (
+                                                        <tr key={payout.id}>
+                                                            <td>{payout.position}</td>
+                                                            <td>{payout.percentage.toFixed(1)}%</td>
+                                                            <td>
+                                                                ${((tournament?.prizePool || 0) * (payout.percentage / 100)).toFixed(2)}
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div className="mt-3">
+                                        <strong>Total Prize Pool: </strong>
+                                        ${(tournament?.prizePool || 0).toFixed(2)}
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="text-center">
+                                    <p>No payout structure defined</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

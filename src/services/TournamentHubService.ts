@@ -1,6 +1,7 @@
 import * as signalR from '@microsoft/signalr';
 import { ITournament } from '@/domain/ITournament';
 import { IBlindLevel } from '@/domain/IBlindLevel';
+import { IUserInTournament } from '@/domain/IUserInTournament';
 
 export class TournamentHubService {
     private static connection: signalR.HubConnection | null = null;
@@ -156,5 +157,19 @@ export class TournamentHubService {
             }
         }
         this.isInitialized = false;
+    }
+
+    static async eliminatePlayer(tournamentId: string, userId: string, finalPosition: number) {
+        if (!this.connection) throw new Error('No connection');
+        await this.connection.invoke('EliminatePlayer', tournamentId, userId, finalPosition);
+    }
+    
+    static onPlayerEliminated(callback: (registration: IUserInTournament) => void) {
+        if (!this.connection) {
+            console.error('Cannot register player elimination handler: connection not initialized');
+            return;
+        }
+        this.registeredCallbacks.add(callback);
+        this.connection.on('PlayerEliminated', callback);
     }
 }

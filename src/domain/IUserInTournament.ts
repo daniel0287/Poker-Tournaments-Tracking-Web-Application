@@ -3,22 +3,24 @@ export interface IUserInTournament {
     tournamentId: string;
     appUserId: string;
     tableId?: string;
-    chipCount?: number;
-    tablePosition?: number;
+    chipCount?: number | null;
+    tablePosition?: number | null;
     isActive: boolean;
     registeredAt: Date;
-    eliminatedAt?: Date;
-    finalPosition?: number;
-    prizeWon?: number;
+    eliminatedAt?: Date | null;
+    finalPosition?: number | null;
+    prizeWon?: number | null;
     rebuyCount: number;
     hasAddOn: boolean;
     tournament?: {
+        id: string;
         title: string;
     };
     table?: {
         number: number;
     };
     appUser?: {
+        id: string;
         firstName: string;
         lastName: string;
     };

@@ -7,6 +7,7 @@ import TableService from '@/services/TableService';
 import { IUserInTournament } from '@/domain/IUserInTournament';
 import { ITable } from '@/domain/ITable';
 import Link from 'next/link';
+import { TournamentHubService } from '@/services/TournamentHubService';
 
 export default function EditUserInTournament() {
     const router = useRouter();
@@ -31,6 +32,40 @@ export default function EditUserInTournament() {
         rebuyCount: 0,
         hasAddOn: false
     });
+
+    const handleElimination = async () => {
+        if (!confirm('Are you sure you want to eliminate this player?')) return;
+
+    try {
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return;
+
+        // Initialize tournament hub if needed
+        await TournamentHubService.initialize(jwt);
+        await TournamentHubService.joinTournament(formData.tournamentId);
+
+        // Get remaining active players for position calculation
+        const playersResponse = await UserInTournamentService.getAll(jwt);
+        const activePlayers = playersResponse.data?.filter(p => 
+            p.tournamentId === formData.tournamentId && 
+            p.isActive
+        ) || [];
+
+        const finalPosition = activePlayers.length;
+
+        // Eliminate via SignalR
+        await TournamentHubService.eliminatePlayer(
+            formData.tournamentId,
+            formData.appUserId,
+            finalPosition
+        );
+
+        router.push('/poker/admin/userintournaments');
+    } catch (error) {
+        console.error('Error eliminating player:', error);
+        setError('Failed to eliminate player');
+    }
+    };
 
     useEffect(() => {
         const loadData = async () => {
@@ -237,6 +272,23 @@ export default function EditUserInTournament() {
                             <label className="form-check-label" htmlFor="isActive">
                                 Player is Active
                             </label>
+                        </div>
+                        
+                        <div className="d-flex gap-2">
+                            <button type="submit" className="btn btn-primary">
+                                Save Changes
+                            </button>
+                            <button 
+                                type="button" 
+                                className="btn btn-danger"
+                                onClick={handleElimination}
+                                disabled={!formData.isActive}
+                            >
+                                Eliminate Player
+                            </button>
+                            <Link href="/poker/admin/userintournaments" className="btn btn-secondary">
+                                Cancel
+                            </Link>
                         </div>
 
                         <div className="d-flex gap-2">

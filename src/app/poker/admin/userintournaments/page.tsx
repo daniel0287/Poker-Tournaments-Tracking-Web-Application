@@ -15,19 +15,47 @@ export default function AdminUserInTournaments() {
         status: 'all'
     });
 
+    const filteredRegistrations = registrations.filter(reg => {
+        console.log('Filtering registration:', reg);
+        const matchesTournament = filters.tournament 
+            ? reg.tournament?.title?.toLowerCase().includes(filters.tournament.toLowerCase())
+            : true;
+        const matchesPlayer = filters.player
+            ? `${reg.appUser?.firstName} ${reg.appUser?.lastName}`.toLowerCase().includes(filters.player.toLowerCase())
+            : true;
+        const matchesStatus = filters.status === 'all'
+            ? true
+            : filters.status === 'active' ? reg.isActive : !reg.isActive;
+        
+        return matchesTournament && matchesPlayer && matchesStatus;
+    });
+
+    useEffect(() => {
+        console.log('Current registrations in state:', registrations);
+        console.log('Filtered registrations:', filteredRegistrations);
+    }, [registrations, filteredRegistrations]);
+
     useEffect(() => {
         loadRegistrations();
     }, []);
 
     const loadRegistrations = async () => {
         const jwt = localStorage.getItem('jwt');
-        if (!jwt) return;
-
+        if (!jwt) {
+            console.log('No JWT found');
+            return;
+        }
+    
         try {
+            console.log('Fetching registrations...');
             const response = await UserInTournamentService.getAll(jwt);
+            console.log('Response:', JSON.stringify(response, null, 2)); // More detailed logging
+            
             if (response.data) {
+                console.log('First registration example:', JSON.stringify(response.data[0], null, 2)); // Log first item
                 setRegistrations(response.data);
             } else {
+                console.error('Failed to load registrations:', response.errors);
                 setError('Failed to load registrations');
             }
         } catch (error) {
@@ -43,15 +71,35 @@ export default function AdminUserInTournaments() {
         if (!jwt) return;
     
         try {
-            const updatedRegistration = {
-                ...registration,
-                isActive,
-                eliminatedAt: isActive ? undefined : new Date()
+            console.log('Starting status change for registration:', registration);
+            console.log('Setting isActive to:', isActive);
+        
+            const updateData: IUserInTournament = {
+                id: registration.id,
+                tournamentId: registration.tournamentId,
+                appUserId: registration.appUserId,
+                chipCount: registration.chipCount,
+                tablePosition: registration.tablePosition,
+                isActive: isActive,
+                eliminatedAt: isActive ? null : new Date(),
+                finalPosition: !isActive ? await calculateFinalPosition(registration.tournamentId) : null,
+                prizeWon: registration.prizeWon,
+                rebuyCount: registration.rebuyCount,
+                hasAddOn: registration.hasAddOn,
+                tableId: registration.tableId,
+                registeredAt: registration.registeredAt
             };
     
-            const response = await UserInTournamentService.update(jwt, registration.id, updatedRegistration);
+            console.log('Sending update with:', updateData);
+    
+            const response = await UserInTournamentService.update(jwt, registration.id, updateData);
+            console.log('Update response:', response);
+    
             if (response.data) {
                 await loadRegistrations();
+            } else {
+                console.error('Update failed:', response.errors);
+                setError('Failed to update player status');
             }
         } catch (error) {
             console.error('Error updating status:', error);
@@ -59,19 +107,20 @@ export default function AdminUserInTournaments() {
         }
     };
 
-    const filteredRegistrations = registrations.filter(reg => {
-        const matchesTournament = filters.tournament 
-            ? reg.tournament?.title.toLowerCase().includes(filters.tournament.toLowerCase())
-            : true;
-        const matchesPlayer = filters.player
-            ? `${reg.appUser?.firstName} ${reg.appUser?.lastName}`.toLowerCase().includes(filters.player.toLowerCase())
-            : true;
-        const matchesStatus = filters.status === 'all'
-            ? true
-            : filters.status === 'active' ? reg.isActive : !reg.isActive;
-        
-        return matchesTournament && matchesPlayer && matchesStatus;
-    });
+    const calculateFinalPosition = async (tournamentId: string): Promise<number> => {
+        const jwt = localStorage.getItem('jwt');
+        if (!jwt) return 0;
+    
+        const response = await UserInTournamentService.getAll(jwt);
+        if (!response.data) return 0;
+    
+        const activePlayers = response.data.filter(r => 
+            r.tournamentId === tournamentId && 
+            r.isActive
+        ).length;
+    
+        return activePlayers;
+    };
 
     if (loading) return (
         <div className="d-flex justify-content-center p-5">
@@ -141,47 +190,50 @@ export default function AdminUserInTournaments() {
                             </tr>
                         </thead>
                         <tbody>
-                            {filteredRegistrations.map(registration => (
-                                <tr key={registration.id}>
-                                    <td>{registration.tournament?.title}</td>
-                                    <td>
-                                        {registration.appUser?.firstName} {registration.appUser?.lastName}
-                                    </td>
-                                    <td>{registration.table?.number || '-'}</td>
-                                    <td>{registration.finalPosition || registration.tablePosition || '-'}</td>
-                                    <td>{registration.chipCount?.toLocaleString() || '-'}</td>
-                                    <td>
-                                        <span className={`badge bg-${registration.isActive ? 'success' : 'danger'}`}>
-                                            {registration.isActive ? 'Active' : 'Eliminated'}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <div className="btn-group">
-                                            <Link 
-                                                href={`/poker/admin/userintournaments/edit/${registration.id}`}
-                                                className="btn btn-sm btn-outline-primary"
+                        {filteredRegistrations.map(registration => (
+                            <tr key={registration.id}>
+                                <td>{registration.tournament?.title || '-'}</td>
+                                <td>
+                                    {registration.appUser 
+                                        ? `${registration.appUser.firstName} ${registration.appUser.lastName}`
+                                        : '-'
+                                    }
+                                </td>
+                                <td>{registration.table?.number || '-'}</td>
+                                <td>{registration.finalPosition || registration.tablePosition || '-'}</td>
+                                <td>{registration.chipCount?.toLocaleString() || '-'}</td>
+                                <td>
+                                    <span className={`badge bg-${registration.isActive ? 'success' : 'danger'}`}>
+                                        {registration.isActive ? 'Active' : 'Eliminated'}
+                                    </span>
+                                </td>
+                                <td>
+                                    <div className="btn-group">
+                                        <Link 
+                                            href={`/poker/admin/userintournaments/edit/${registration.id}`}
+                                            className="btn btn-sm btn-outline-primary"
+                                        >
+                                            Edit
+                                        </Link>
+                                        {registration.isActive ? (
+                                            <button 
+                                                className="btn btn-sm btn-outline-danger"
+                                                onClick={() => handleStatusChange(registration, false)}
                                             >
-                                                Edit
-                                            </Link>
-                                            {registration.isActive ? (
-                                                <button 
-                                                    className="btn btn-sm btn-outline-danger"
-                                                    onClick={() => handleStatusChange(registration, false)}
-                                                >
-                                                    Eliminate
-                                                </button>
-                                            ) : (
-                                                <button 
-                                                    className="btn btn-sm btn-outline-success"
-                                                    onClick={() => handleStatusChange(registration, true)}
-                                                >
-                                                    Reactivate
-                                                </button>
-                                            )}
-                                        </div>
-                                    </td>
-                                </tr>
-                            ))}
+                                                Eliminate
+                                            </button>
+                                        ) : (
+                                            <button 
+                                                className="btn btn-sm btn-outline-success"
+                                                onClick={() => handleStatusChange(registration, true)}
+                                            >
+                                                Reactivate
+                                            </button>
+                                        )}
+                                    </div>
+                                </td>
+                            </tr>
+                        ))}
                             {filteredRegistrations.length === 0 && (
                                 <tr>
                                     <td colSpan={7} className="text-center">
