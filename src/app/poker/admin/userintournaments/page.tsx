@@ -73,28 +73,47 @@ export default function AdminUserInTournaments() {
         try {
             console.log('Starting status change for registration:', registration);
             console.log('Setting isActive to:', isActive);
-        
-            const updateData: IUserInTournament = {
+    
+            // Ensure appUserId is present
+            if (!registration.appUser?.id) {
+                setError('Unable to update: User information is missing');
+                return;
+            }
+    
+            const finalPosition = !isActive ? await calculateFinalPosition(registration.tournamentId) : null;
+            const currentDate = new Date();
+            const registrationDate = registration.registeredAt ? new Date(registration.registeredAt) : currentDate;
+            const createdAtDate = registration.createdAt ? new Date(registration.createdAt) : registrationDate;
+            
+            // Create update payload with all required fields
+            const updateData = {
                 id: registration.id,
                 tournamentId: registration.tournamentId,
-                appUserId: registration.appUserId,
+                appUserId: registration.appUser.id,
                 chipCount: registration.chipCount,
                 tablePosition: registration.tablePosition,
                 isActive: isActive,
-                eliminatedAt: isActive ? null : new Date(),
-                finalPosition: !isActive ? await calculateFinalPosition(registration.tournamentId) : null,
-                prizeWon: registration.prizeWon,
-                rebuyCount: registration.rebuyCount,
-                hasAddOn: registration.hasAddOn,
-                tableId: registration.tableId,
-                registeredAt: registration.registeredAt
+                registeredAt: registrationDate.toISOString(),
+                eliminatedAt: isActive ? null : currentDate.toISOString(),
+                finalPosition: finalPosition,
+                prizeWon: registration.prizeWon || null,
+                rebuyCount: registration.rebuyCount || 0,
+                hasAddOn: registration.hasAddOn || false,
+                tableId: registration.tableId || null,
+                // Metadata fields
+                createdAt: createdAtDate.toISOString(),
+                createdBy: registration.createdBy || registration.appUser.id,
+                updatedAt: currentDate.toISOString(),
+                updatedBy: registration.appUser.id,
+                // Set to undefined to avoid circular references
+                tournament: undefined,
+                table: undefined,
+                appUser: undefined
             };
     
             console.log('Sending update with:', updateData);
-    
             const response = await UserInTournamentService.update(jwt, registration.id, updateData);
-            console.log('Update response:', response);
-    
+            
             if (response.data) {
                 await loadRegistrations();
             } else {
