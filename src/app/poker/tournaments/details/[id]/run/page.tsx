@@ -35,9 +35,9 @@ export default function RunTournament() {
     const status = useMemo(() => parseStatus(tournament?.status), [tournament?.status, parseStatus]);
 
     const calculateAverageStack = useCallback(() => {
-        if (!tournament || tournament.registeredPlayers === 0) return 0;
-        return Math.floor(tournament.startingChips * tournament.registeredPlayers / tournament.registeredPlayers);
-    }, [tournament?.registeredPlayers, tournament?.startingChips]);
+        if (!tournament || tournament.playersInPlay === 0) return 0;
+        return Math.floor((tournament.startingChips * tournament.registeredPlayers) / tournament.playersInPlay);
+    }, [tournament?.playersInPlay, tournament?.registeredPlayers, tournament?.startingChips]);
 
     const calculatePayouts = useCallback(() => {
         if (!tournament || !payoutStructure.length) return [];
@@ -289,7 +289,7 @@ export default function RunTournament() {
                             <h2>Tournament Info</h2>
                         </div>
                         <div className="card-body">
-                            <p>Players Remaining: {tournament.registeredPlayers}</p>
+                            <p>Players Remaining: {tournament.playersInPlay} / {tournament.registeredPlayers}</p>
                             <p>Average Stack: {calculateAverageStack()}</p>
                             <p>Prize Pool: ${tournament.prizePool}</p>
                         </div>

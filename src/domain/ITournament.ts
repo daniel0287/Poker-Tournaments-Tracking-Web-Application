@@ -30,6 +30,8 @@ export interface ITournament {
     buyIn: number;
     maxPlayers: number;
     registeredPlayers: number;
+    playersInPlay: number;      // Add this
+    eliminatedPlayers: number;  // Add this if not already present
     status: TournamentStatus;
     prizePool: number;
     rake?: number;
