@@ -18,13 +18,15 @@ export default function RootLayout({
     <html lang="en">
       <body className={inter.className}>
         <AppState>
-          <Header />
-          <div className="container">
-            <main role="main" className="pb-3">
-              {children}
-            </main>
+          <div className="d-flex flex-column min-vh-100">
+            <Header />
+            <div className="container flex-grow-1">
+              <main role="main" className="pb-3">
+                {children}
+              </main>
+            </div>
+            <Footer />
           </div>
-          <Footer />
           <BootstrapActivation />
         </AppState>
       </body>

@@ -128,7 +128,7 @@ export default function TournamentDetails() {
                     </div>
 
                     {/* Registration Section */}
-                    {tournament.status === 'RegistrationOpen' && (
+                    {tournament.status === 'RegistrationOpen' && context?.userRole !== 'Admin' && (
                         <div className="registration-section mb-4">
                             {isRegistered ? (
                                 <button className="btn btn-danger" onClick={handleUnregister}>

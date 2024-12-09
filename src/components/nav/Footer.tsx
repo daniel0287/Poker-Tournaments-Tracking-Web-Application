@@ -1,9 +1,9 @@
 export default function Footer() {
     return (
-<footer className="border-top footer text-muted">
-    <div className="container">
-        &copy; 2024 - PokerApp
-    </div>
-</footer>
+        <footer className="footer border-top py-3">
+            <div className="container">
+                <span className="text-muted">&copy; 2024 - PokerApp</span>
+            </div>
+        </footer>
     );
 }
