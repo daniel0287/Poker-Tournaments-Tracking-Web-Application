@@ -4,7 +4,6 @@ import { IJWTResponse } from "@/domain/identity/IJWTResponse";
 import { ILogin } from "@/domain/identity/ILogin";
 import { IRestApiErrorResponse } from "@/domain/IRestApiErrorResponse";
 
-// Base URL can be moved to a config file or environment variable for better manageability
 const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:5001/api/v1/identity/Account/';
 
 export default class AccountService {
@@ -21,7 +20,7 @@ export default class AccountService {
                     "Content-Type": "application/json"
                 }
             });
-            console.log('Login response:', response.data); // Add this log statement
+            console.log('Login response:', response.data);
 
             if (response.data) {
                 localStorage.setItem('jwt', response.data.jwt);

@@ -14,14 +14,13 @@ const Register: React.FC = () => {
   const [success, setSuccess] = useState<string>('');
 
   const context = useContext(AppContext);
-  const router = useRouter(); // Use the correct hook from next/navigation
+  const router = useRouter();
 
   const validateForm = () => {
     if (!email || !password || !firstname || !lastname) {
       setError("All fields are required.");
       return false;
     }
-    // Additional validations like email format, password strength, etc.
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       setError("Invalid email format.");
@@ -43,13 +42,13 @@ const Register: React.FC = () => {
             password,
             firstname,
             lastname,
-            role: 'User'  // Add role field
+            role: 'User'
         };
         console.log('Registering with data:', registerData);
         
         const response = await axios.post('http://localhost:5001/api/v1/identity/Account/Register', 
             registerData,
-            { params: { expiresInSeconds: 0 } }  // Add expiresInSeconds parameter
+            { params: { expiresInSeconds: 0 } }
         );
 
         if (response.data && response.data.jwt && response.data.refreshToken) {

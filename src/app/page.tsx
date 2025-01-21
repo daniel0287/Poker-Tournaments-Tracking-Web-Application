@@ -37,7 +37,7 @@ export default function MainPage() {
                     setTournaments(response.data);
                     setFilteredTournaments(response.data);
                     console.log('Tournaments loaded, checking registrations...');
-                    await checkRegistrations(response.data);  // Make sure to await this
+                    await checkRegistrations(response.data);
                 } else {
                     setError("Failed to load tournaments.");
                 }
@@ -104,10 +104,8 @@ export default function MainPage() {
             if (storedJwt) {
                 const response = await TournamentService.registerUserToTournament(tournamentId, storedJwt);
                 if (response.data) {
-                    // Immediately update registeredTournaments
                     setRegisteredTournaments(prev => [...prev, tournamentId]);
                     
-                    // Update the tournaments list to reflect new player count
                     loadData();
                 } else {
                     setError((response.errors ?? []).join(', '));
@@ -131,7 +129,6 @@ export default function MainPage() {
                 
                 if (response.data) {
                     console.log('Unregistration successful');
-                    // Immediately update UI
                     setRegisteredTournaments(prev => prev.filter(id => id !== tournamentId));
                     setTournaments(prev => prev.map(t => {
                         if (t.id === tournamentId) {
@@ -156,7 +153,7 @@ export default function MainPage() {
                 } else {
                     console.error('Unregistration failed with errors:', response.errors);
                     setError(response.errors?.join(', ') || 'Failed to unregister from tournament');
-                    return; // Exit early if there's an error
+                    return;
                 }
             }
         } catch (error) {

@@ -350,7 +350,7 @@ export default function RunTournament() {
                                 <h2>Admin Controls</h2>
                             </div>
                             <div className="card-body">
-                                {status === TournamentStatus.Draft && (
+                                {(status === TournamentStatus.Draft  || status === TournamentStatus.RegistrationOpen) && (
                                     <button 
                                         className="btn btn-success mb-2 w-100" 
                                         onClick={handleStartTournament}

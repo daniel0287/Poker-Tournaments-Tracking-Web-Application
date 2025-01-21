@@ -28,7 +28,6 @@ export const API_CONFIG = {
     }
 } as const;
 
-// API response status codes
 export const API_STATUS = {
     OK: 200,
     CREATED: 201,
@@ -40,7 +39,6 @@ export const API_STATUS = {
     INTERNAL_SERVER_ERROR: 500
 } as const;
 
-// Tournament-specific configurations
 export const TOURNAMENT_CONFIG = {
     maxPlayersPerTable: 9,
     minPlayersPerTable: 2,

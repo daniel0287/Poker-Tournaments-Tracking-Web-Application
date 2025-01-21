@@ -1,4 +1,3 @@
-// services/base/BaseApiService.ts
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import { IResultObject } from '../IResultObject';
 import { IRestApiErrorResponse } from '@/domain/IRestApiErrorResponse';

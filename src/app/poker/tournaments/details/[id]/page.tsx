@@ -112,7 +112,7 @@ export default function TournamentDetails() {
                         <div className="card-body">
                             <div className="row">
                                 <div className="col-md-6">
-                                    <p><strong>Type:</strong> {tournament.tournamentType?.name ?? 'N/A'}</p>
+                                    <p><strong>Structure:</strong> {tournament.tournamentType?.name ?? 'N/A'}</p>
                                     <p><strong>Location:</strong> {tournament.location?.address ?? 'N/A'}</p>
                                     <p><strong>Date:</strong> {new Date(tournament.date).toLocaleDateString()}</p>
                                     <p><strong>Buy-in:</strong> ${tournament.buyIn}</p>
@@ -121,7 +121,6 @@ export default function TournamentDetails() {
                                     <p><strong>Players:</strong> {tournament.registeredPlayers}/{tournament.maxPlayers}</p>
                                     <p><strong>Prize Pool:</strong> ${calculatePrizePool(tournament)}</p>
                                     <p><strong>Starting Chips:</strong> {tournament.startingChips?.toLocaleString() ?? 'N/A'}</p>
-                                    <p><strong>Tournament Type:</strong> {tournament.tournamentType?.name ?? 'N/A'}</p>
                                 </div>
                             </div>
                         </div>
@@ -171,11 +170,11 @@ export default function TournamentDetails() {
                         </div>
                         <div className="card-body">
                             <p><strong>Start Time:</strong><br/>
-                                {new Date(tournament.startTime).toLocaleTimeString()}</p>
+                                {new Date(tournament.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                             <p><strong>Late Registration Until:</strong><br/>
-                                {new Date(tournament.lateReg).toLocaleTimeString()}</p>
+                                {new Date(tournament.lateReg).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                             <p><strong>Estimated End:</strong><br/>
-                                {new Date(tournament.endTime).toLocaleTimeString()}</p>
+                                {new Date(tournament.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
                         </div>
                     </div>
                 </div>

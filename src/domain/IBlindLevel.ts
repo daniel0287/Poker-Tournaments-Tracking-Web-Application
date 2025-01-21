@@ -5,7 +5,7 @@ export interface IBlindLevel {
     smallBlind: number;
     bigBlind: number;
     ante?: number;
-    duration: number; // in minutes
+    duration: number;
     isBreak?: boolean;
     startTime: Date;
     endTime?: Date;
